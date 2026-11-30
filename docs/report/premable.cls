@@ -42,6 +42,7 @@
 %==== TABLE OF CONTENT ====%
 
 \addto\captionsvietnamese{\renewcommand{\contentsname}{Table of Contents}}
+\addto\captionsvietnamese{\renewcommand{\figurename}{Image}}
 
 %==== HYPERLINKS ====%
 

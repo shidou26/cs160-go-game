@@ -2,14 +2,233 @@
 
 \subsection{Program Structure}
 
+The program is organized into the following source files. Each file handles a specific part of the game, and the corresponding header files in \texttt{include/} declare the classes and functions used by other files.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.36\textwidth}|>{\raggedright\arraybackslash}p{\dimexpr0.46\textwidth-6\tabcolsep-4\arrayrulewidth\relax}|}
+\hline
+\textbf{Source File} & \textbf{Important Functions} & \textbf{Purpose} \\ \hline
+\endfirsthead
+\hline
+\textbf{Source File} & \textbf{Important Functions} & \textbf{Purpose} \\ \hline
+\endhead
+\texttt{src/main.cpp} & \texttt{main()} & Initializes the window, interface, audio, and board; runs the game loop; processes human and CPU turns. \\ \hline
+\texttt{src/board.cpp} & \texttt{reset()}, \texttt{place\_stone()}, \texttt{undo\_move()} & Stores and changes the board, records moves, supports undo and redo, and saves or loads games. \\ \hline
+\texttt{src/rule.cpp} & \texttt{add\_move()}, \texttt{get\_captured\_stones()}, \texttt{check\_ko\_rule()} & Validates moves, identifies captured groups, and checks immediate board repetition. \\ \hline
+\texttt{src/ui.cpp} & \texttt{draw()}, \texttt{screen\_to\_grid()}, \texttt{handle\_option\_click()} & Draws the board and menus, converts mouse coordinates into board positions, and handles buttons. \\ \hline
+\texttt{src/cpu.cpp} & \texttt{cpu\_play()} & Selects computer moves using the chosen difficulty level. \\ \hline
+\texttt{src/score.cpp} & \texttt{scoring()} & Calculates scores from territory, captured stones, and komi. \\ \hline
+\texttt{src/}\allowbreak\texttt{zobrist\_hash.cpp} & \texttt{update\_hash()} & Maintains a hash of the board for repetition checking. \\ \hline
+\texttt{src/audio.cpp} & \texttt{init()}, \texttt{play()}, \texttt{update()} & Loads, plays, updates, and releases audio. \\ \hline
+\end{longtable}
+\endgroup
+
+The shared header \texttt{include/helper.h} defines constants, stone types, game phases, game modes, difficulty levels, and the four directions. Raylib provides graphics, input, timing, and audio functions, while \texttt{lib/json.hpp} supports saving and loading game states and settings in JSON format.
+
 \subsection{Data Representation}
+
+The Go board is implemented using a two-dimensional \texttt{std::vector} stored inside the \texttt{Board} class in \texttt{include/board.h}. This class groups the board positions with other information needed to manage the game. Its main data members are:
+
+\begin{itemize}
+    \item \texttt{grid}: A two-dimensional vector declared as \texttt{std::vector<std::vector<StoneType>>}. Each element represents one intersection, accessed using \texttt{grid[row][col]}. Both indexes start at zero. Each intersection stores a \texttt{StoneType} value: \texttt{EMPTY} corresponds to \texttt{'.'}, \texttt{BLACKSTONE} to \texttt{'X'}, and \texttt{WHITESTONE} to \texttt{'O'}. The \texttt{get\_cell()} function converts these values to 0, 1, and 2 respectively for use by the interface.
+    \item \texttt{current\_size}: An integer storing the number of rows and columns. The game allows board sizes of $9 \times 9$, $13 \times 13$, and $19 \times 19$.
+    \item \texttt{turn}: An integer identifying the current player. A value of 1 means Black, and 2 means White. A new game starts with Black. The statement \texttt{turn = 3 - turn;} switches between the two players.
+    \item \texttt{pass}: An integer counting consecutive passes. It starts at zero, increases when a player passes, and resets to zero after a valid stone placement. Two consecutive passes end the game.
+    \item \texttt{captured}: An array of two integers storing captured-stone counts. \texttt{captured[0]} counts black stones captured by White, while \texttt{captured[1]} counts white stones captured by Black.
+    \item \texttt{move\_list}: A vector of \texttt{Move} objects recording played moves, including passes. This history supports undo operations and board repetition checks.
+    \item \texttt{undo\_list}: A vector of \texttt{Move} objects holding moves undone by the player. These moves can be restored using redo. A new successful placement or pass clears this list.
+    \item \texttt{hash\_table}: A \texttt{ZobristHash} object containing numerical keys for board positions and a \texttt{current\_hash} value representing the current stone arrangement. The hash changes when stones are added or removed and is compared with a recorded hash to check immediate repetition.
+    \item \texttt{mode}: A \texttt{GameMode} value selecting \texttt{PVP} for two human players or \texttt{PVE} for a human playing against the computer. In \texttt{PVE}, the human controls Black and the computer controls White.
+    \item \texttt{difficulty}: A \texttt{Difficulty} value selecting \texttt{EASY}, \texttt{MEDIUM}, or \texttt{HARD} for the computer opponent.
+    \item \texttt{timer}: An array of two \texttt{double} values storing elapsed playing time in seconds. \texttt{timer[0]} belongs to Black and \texttt{timer[1]} to White. During active play, time is added to \texttt{timer[turn - 1]}.
+\end{itemize}
+
+Each recorded move uses the \texttt{Move} struct, also declared in \texttt{include/board.h}. It stores the information needed to apply or reverse a move:
+
+\begin{itemize}
+    \item \texttt{pos\_x} and \texttt{pos\_y}: Integers storing the row and column of the move. A recorded pass uses $(-1, -1)$ because no stone is placed.
+    \item \texttt{stone\_type}: The \texttt{StoneType} of the placed stone. A recorded pass uses \texttt{EMPTY}.
+    \item \texttt{current\_pass}: The consecutive-pass count before the move, allowing it to be restored when the player undoes the move.
+    \item \texttt{hash\_value}: An \texttt{unsigned long long} storing the board hash after the move. A pass records the unchanged board hash.
+    \item \texttt{captured\_stones}: A vector of integer coordinate pairs identifying the opponent stones captured by the move. These positions are used to remove stones when applying the move and restore them when undoing it.
+\end{itemize}
 
 \subsection{Program Flow}
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{images/program_flow.png}
+\end{figure}
+
+\begingroup
+\sloppy
+
 \subsection{Main Algorithms}
+
+\subsubsection{Placing Stones and Checking Moves}
+
+The functions \texttt{place\_stone()} in \texttt{board.cpp} and \texttt{add\_move()} in \texttt{rule.cpp} process a proposed placement in the following order:
+\begin{enumerate}
+    \item Check that the position is inside the board and empty. Select the stone color using \texttt{turn}.
+    \item Temporarily place the stone using \texttt{play\_move()} and call \texttt{get\_captured\_stones()} to identify nearby groups without liberties.
+    \item If the player's group has no liberties and no opposing group is captured, reject the move as suicide and reverse the trial using \texttt{undo\_move(false)}.
+    \item Otherwise, store the opposing stones to capture in \texttt{new\_move.captured\_stones}. Reverse the trial and call \texttt{play\_move()} again to apply the placement with its captures.
+    \item Call \texttt{check\_existed\_state()}. If the resulting position repeats the checked earlier position, reverse the move and reject it.
+    \item For an accepted placement, clear the redo history, switch turns, and reset the consecutive-pass count to zero.
+\end{enumerate}
+
+\subsubsection{Finding Connected Stones and Captures}
+
+The function \texttt{get\_captured\_stones()} uses breadth-first search: a queue stores positions waiting to be explored. It starts from the four neighbors of the new stone and then the new stone itself.
+\begin{enumerate}
+    \item Skip positions that are outside the board, empty, or already visited.
+    \item Start a group with an occupied position, mark it visited, and add it to the queue named \texttt{heap}. Set \texttt{alive} to false.
+    \item Remove a position from the queue and add it to the group's \texttt{stones} vector. Examine its four orthogonal neighbors using \texttt{direction\_x} and \texttt{direction\_y}.
+    \item If a neighbor is empty, set \texttt{alive} to true. If it is an unvisited stone of the group's color, mark it visited and add it to the queue. Diagonal neighbors are not included.
+    \item Continue until the queue is empty. If \texttt{alive} is still false, append the group's positions to the appropriate capture list: index 0 for Black or index 1 for White.
+    \item The caller selects the opponent's capture list. When applying the move, \texttt{play\_move()} replaces those stones with \texttt{EMPTY} and increases the corresponding captured-stone counter.
+\end{enumerate}
+
+\subsubsection{Counting Distinct Liberties}
+
+The capture algorithm only checks whether at least one liberty exists. The CPU's \texttt{get\_group\_info()} function in \texttt{cpu.cpp} counts the exact number of distinct liberties for evaluating moves.
+\begin{enumerate}
+    \item Explore the connected group with a queue and count each visited stone in \texttt{stones\_count}.
+    \item For each adjacent empty intersection, check \texttt{visited\_liberty}. If the intersection has not been counted, mark it and increment \texttt{liberties\_count}.
+    \item Return both counts. An empty intersection shared by several stones in the group contributes only one liberty.
+\end{enumerate}
+
+\subsubsection{Checking Repetition and Calculating Scores}
+
+The function \texttt{update\_cell()} updates the board hash when a stone changes. After applying a candidate move, \texttt{check\_existed\_state()} compares the current hash with \texttt{move\_list[move\_list.size() - 3].hash\_value}, provided the history contains at least three entries. This checks the position two moves earlier; it does not search the entire history. A matching hash causes \texttt{add\_move()} to reverse the move and return the repetition error.
+
+At the end of the game, \texttt{scoring()} starts Black's score with captured white stones and White's score with captured black stones plus 6.5 komi. It explores each connected empty region with a queue and counts its intersections. A region touching only Black is awarded to Black, and a region touching only White is awarded to White. Regions touching both colors or neither color are not awarded. The implementation does not automatically remove dead groups before scoring.
 
 \subsection{Function Explanation}
 
+The following functions are central to the game logic. Function names are shown without class or namespace prefixes; their source files identify where they are implemented.
+
+\subsubsection{\texttt{in\_board()} --- \texttt{board.cpp}}
+\begin{itemize}
+    \item \textbf{Purpose:} Check whether coordinates identify an intersection inside the board.
+    \item \textbf{Inputs:} \texttt{const int \&pos\_x} and \texttt{const int \&pos\_y}, representing the row and column.
+    \item \textbf{Return value:} A \texttt{bool}; true if both coordinates are valid, otherwise false.
+    \item \textbf{Key statements:} The return expression joins four comparisons using \texttt{\&\&}. Both coordinates must be at least zero and less than \texttt{current\_size}. The final \texttt{const} on the member function means it does not modify the board object.
+\end{itemize}
+
+\subsubsection{\texttt{place\_stone()} --- \texttt{board.cpp}}
+\begin{itemize}
+    \item \textbf{Purpose:} Attempt a placement for the current player and finish turn management after success.
+    \item \textbf{Inputs:} \texttt{int row} and \texttt{int col}.
+    \item \textbf{Return value:} True for an accepted move, false for a rejected move.
+    \item \textbf{Key statements:} Nested \texttt{if} statements check bounds and an empty intersection. The conditional operator \texttt{?:} selects Black when \texttt{get\_turn() == 1}, otherwise White. In \texttt{add\_move(*this, Move(row, col, stone))}, \texttt{*this} supplies the current board and \texttt{Move(...)} creates the proposed move. A nonzero result causes \texttt{return false;}. After success, \texttt{toggle\_turn()} and \texttt{set\_pass(0)} update the turn and pass counter.
+\end{itemize}
+
+\subsubsection{\texttt{add\_move()} --- \texttt{rule.cpp}}
+\begin{itemize}
+    \item \textbf{Purpose:} Check a move against the implemented rules and leave it applied only if accepted.
+    \item \textbf{Inputs:} \texttt{Board \&current\_board}, a modifiable board reference, and \texttt{Move new\_move}, a copy of the proposed move.
+    \item \textbf{Return value:} Integer 0 for success, 1 for an invalid position, occupied intersection, or suicide, and 2 for repetition.
+    \item \textbf{Key statements:} Early \texttt{return 1;} statements reject invalid coordinates and occupied cells. The \texttt{empty()} checks on the two capture lists detect suicide when the player's group has no liberties and no opponent group is captured. Assignment to \texttt{new\_move.captured\_stones} records the opponent stones to remove. Calls to \texttt{undo\_move(false)} reverse trial moves without changing turns or adding moves to redo history. Unlike \texttt{place\_stone()}, this function uses zero to indicate success and does not switch turns.
+\end{itemize}
+
+\subsubsection{\texttt{get\_captured\_stones()} --- \texttt{rule.cpp}}
+\begin{itemize}
+    \item \textbf{Purpose:} Find groups without liberties around a proposed placement.
+    \item \textbf{Inputs:} \texttt{const Board \&current\_board} and starting coordinates \texttt{const int \&start\_x} and \texttt{const int \&start\_y}. The board is read without modification.
+    \item \textbf{Return value:} An array of two vectors of coordinate pairs: black stones without liberties at index 0 and white stones without liberties at index 1.
+    \item \textbf{Key statements:} \texttt{bool visited[BOARD\_SIZE][BOARD\_SIZE]\{\};} initializes all visited flags to false. \texttt{heap.emplace(i, j)} adds a coordinate pair to the queue. \texttt{std::tie(u, v) = heap.front();} extracts the next coordinates, and \texttt{heap.pop()} removes that queue entry. The \texttt{while (!heap.empty())} loop explores the group. Finding an empty neighbor sets \texttt{alive = true;}. The expression comparing the group color with \texttt{WHITESTONE} produces 0 or 1 to select the capture-list index.
+\end{itemize}
+
+\subsubsection{\texttt{play\_move()} --- \texttt{board.cpp}}
+\begin{itemize}
+    \item \textbf{Purpose:} Apply a supplied placement and its capture list, then record it. This function does not perform rule validation itself.
+    \item \textbf{Inputs:} \texttt{Move new\_move} containing the position, color, and captured coordinates.
+    \item \textbf{Return value:} \texttt{void}; the board and history are modified directly.
+    \item \textbf{Key statements:} \texttt{update\_cell()} places the stone and keeps the hash consistent. The \texttt{+=} statements increase the appropriate capture counter by the size of the capture list. The range-based loop \texttt{for (auto [pos\_x, pos\_y] : new\_move.captured\_stones)} extracts each captured coordinate pair and clears that intersection. The function records the pass count and resulting hash before \texttt{move\_list.push\_back(new\_move)} appends the move to history.
+\end{itemize}
+
+\subsubsection{\texttt{undo\_move()} --- \texttt{board.cpp}}
+\begin{itemize}
+    \item \textbf{Purpose:} Reverse the most recent move. The function supports both player-requested undo and reversal of temporary placements during rule checking or CPU searches.
+    \item \textbf{Inputs:} \texttt{bool by\_player}. A value of true means the player requested the undo, so the move is saved for redo, the previous pass count is restored, and the turn is switched. A value of false reverses a trial without these additional changes.
+    \item \textbf{Return value:} \texttt{void}; the function modifies the board and move history directly. If the history is empty, it returns without making changes.
+    \item \textbf{Key statements:} \texttt{if (move\_list.empty()) return;} prevents accessing an empty history. \texttt{move\_list.back()} copies the latest move into \texttt{last\_move}, and \texttt{move\_list.pop\_back()} removes it from history. For a stone placement, \texttt{update\_cell()} clears the placed stone and a range-based loop restores every captured opponent stone. The \texttt{-=} statements subtract the restored stones from the appropriate capture counter.
+    \item \textbf{Pass and player handling:} Coordinates $(-1,-1)$ identify a pass, so the function skips changes to board intersections and capture counts. Inside \texttt{if (by\_player)}, \texttt{undo\_list.push\_back(last\_move)} makes the move available for redo, \texttt{set\_pass(last\_move.current\_pass)} restores the previous pass count, and \texttt{toggle\_turn()} returns the turn to the player whose move was undone.
+\end{itemize}
+
 \subsection{Function Relationships}
 
+For a successful human placement, the important functions work together in the following order:
+\begin{enumerate}
+    \item \texttt{main()} receives a mouse click during \texttt{PLAYING}. It calls \texttt{handle\_option\_click()} to check buttons first, then \texttt{screen\_to\_grid()} for a board click.
+    \item \texttt{place\_stone()} checks the position, chooses the current player's color, and calls \texttt{add\_move()}.
+    \item \texttt{add\_move()} calls \texttt{play\_move()} for a temporary placement, then \texttt{get\_captured\_stones()} to find groups without liberties.
+    \item After checking suicide, \texttt{add\_move()} calls \texttt{undo\_move(false)} to reverse the trial, then \texttt{play\_move()} again with the opponent's capture list. Each changed intersection passes through \texttt{update\_cell()}, which calls \texttt{update\_hash()} for the old and new stone values.
+    \item \texttt{check\_existed\_state()} checks repetition. If it rejects the position, \texttt{undo\_move(false)} restores the previous state and the failure returns to \texttt{place\_stone()}.
+    \item On success, \texttt{place\_stone()} calls \texttt{clear\_undo\_list()}, \texttt{toggle\_turn()}, and \texttt{set\_pass(0)}, then returns true.
+    \item \texttt{main()} plays the placement sound and checks whether the total capture count increased. If so, it also plays the capture sound and calls \texttt{notify\_stone\_captured()}. The interface displays the new state through \texttt{draw()}.
+\end{enumerate}
+
+The CPU reuses the same rules: \texttt{cpu\_play()} selects the difficulty function, which tries candidate moves using \texttt{add\_move()} and reverses accepted trials using \texttt{undo\_move(false)}. The selected placement is then passed to \texttt{place\_stone()} by \texttt{main()}. For a pass, the UI handler or \texttt{cpu\_play()} calls \texttt{toggle\_turn()} and \texttt{pass\_turn()} separately. After two consecutive passes, \texttt{main()} selects \texttt{GAMEOVER}, and \texttt{draw\_ending()} calls \texttt{scoring()} to display the result.
+
 \subsection{Examples}
+
+The following examples trace the source-code behavior. Each diagram shows the upper-left $4 \times 4$ portion of a supported $9 \times 9$ board; all unshown intersections are empty. Coordinates are zero-based. The symbols \texttt{X}, \texttt{O}, and \texttt{.} represent Black, White, and an empty intersection respectively. Assume no repetition conflict in the placement examples.
+
+\subsubsection{Example 1: Capturing a White Stone}
+
+Black is to move at $(1,2)$. The white stone at $(1,1)$ has only one liberty, $(1,2)$.
+\begin{verbatim}
+Before:                 After:
+      0 1 2 3                 0 1 2 3
+  0   . X . .             0   . X . .
+  1   X O . .             1   X . X .
+  2   . X . .             2   . X . .
+  3   . . . .             3   . . . .
+\end{verbatim}
+\begin{enumerate}
+    \item \texttt{place\_stone(1, 2)} creates a black move and calls \texttt{add\_move()}.
+    \item After the temporary placement, all four neighbors of the white stone are occupied by Black. Its group leaves \texttt{alive} false, so \texttt{get\_captured\_stones()} includes $(1,1)$ in capture list 1.
+    \item \texttt{add\_move()} attaches that coordinate to the move, reverses the trial, and reapplies it with the capture. The white intersection becomes \texttt{EMPTY}, and \texttt{captured[1]} increases by one.
+    \item The move succeeds, \texttt{turn} changes from 1 to 2, and \texttt{pass} becomes zero. The new black stone also has a liberty at the cleared position $(1,1)$.
+\end{enumerate}
+
+\subsubsection{Example 2: Counting Shared Liberties}
+
+The three black stones at $(1,1)$, $(1,2)$, and $(2,1)$ form one connected group.
+\begin{verbatim}
+      0 1 2 3
+  0   . . . .
+  1   . X X .
+  2   . X . .
+  3   . . . .
+\end{verbatim}
+\begin{enumerate}
+    \item Starting at $(1,1)$ with an initially false \texttt{visited\_group} array, \texttt{get\_group\_info()} explores the three connected black stones.
+    \item The distinct empty neighbors are $(0,1)$, $(1,0)$, $(0,2)$, $(1,3)$, $(2,2)$, $(2,0)$, and $(3,1)$.
+    \item The intersection $(2,2)$ touches two stones in the group. The first encounter marks \texttt{visited\_liberty[2][2]} true; the second encounter does not increase the count.
+    \item The function returns \texttt{\{3, 7\}}: three stones and seven liberties. The capture algorithm would mark this group as having a liberty and would not include it in a capture list.
+\end{enumerate}
+
+\subsubsection{Example 3: Rejecting Suicide}
+
+Black attempts to play at $(1,1)$, surrounded by four white stones. Each neighboring white group still has liberties elsewhere.
+\begin{verbatim}
+Before:                 After rejection:
+      0 1 2 3                 0 1 2 3
+  0   . O . .             0   . O . .
+  1   O . O .             1   O . O .
+  2   . O . .             2   . O . .
+  3   . . . .             3   . . . .
+\end{verbatim}
+\begin{enumerate}
+    \item \texttt{add\_move()} temporarily places the black stone at $(1,1)$.
+    \item The black stone has no liberties, while none of the white groups loses its last liberty. Capture list 0 is nonempty and capture list 1 is empty.
+    \item The suicide condition is true. \texttt{undo\_move(false)} removes the trial stone, and \texttt{add\_move()} returns 1.
+    \item \texttt{place\_stone()} returns false. The board, capture counts, pass count, and current turn remain unchanged, so Black may choose another move.
+\end{enumerate}
+
+\endgroup

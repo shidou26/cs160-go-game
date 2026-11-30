@@ -34,7 +34,7 @@ int main() {
     Board board;
     double cpu_turn_started = -1.0;
     double last_timer = GetTime();
-    const double CPU_DELAY = 1.5; // seconds
+    const double CPU_DELAY = 1.5; //seconds
 
     while (!WindowShouldClose()) {
         //Timer handler
