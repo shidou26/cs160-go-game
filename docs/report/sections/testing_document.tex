@@ -248,3 +248,42 @@ Verification of the bug fix can be done by following these steps:
 \end{enumerate}
 
 \subsubsection*{Bug Report: B02}
+
+The bug B02 was found during playtesting of the game in the load menu. After tapping the \texttt{Return to title screen} button, the game returns to the title screen, but then go back immediately to the load menu. 
+
+The bug can be reproduced by following these steps:
+\begin{enumerate}
+    \item Start the game and go to the load menu.
+    \item Tap the \texttt{Return to title screen} button at the bottom of the button.
+    \item The game returns to the title screen, but then immediately goes back to the load menu.
+\end{enumerate}
+
+The function that is responsible for this bug is the main function. In the game loop, the handler for save and load menu is called:
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+if (phase == GamePhase::SAVING || phase == GamePhase::LOADING) {
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        Vector2 mouse_pos = user_interface.get_virtual_mouse();
+        user_interface.handle_option_click(mouse_pos, phase, board);
+    }
+    if (phase != GamePhase::SAVING && phase != GamePhase::LOADING) continue; //this line causes the bug
+
+    BeginDrawing();
+    ClearBackground(user_interface.get_background_color());
+    if (phase == GamePhase::SAVING) {
+        user_interface.draw_saving();
+    } else {
+        user_interface.draw_loading();
+    }
+    EndDrawing();
+} 
+\end{minted}
+The bug occurs because the \texttt{handle\_option\_click} function changes the phase to \texttt{START} when the \texttt{Return to title screen} button is clicked, but the game loop use \texttt{continue} to skip the rendering of the load menu, which would not flush \texttt{IsMouseButtonPressed} state. Thus, the next iteration of the game loop will still have \texttt{IsMouseButtonPressed} as true, and the game will go back to the load menu immediately.
+
+The bug again can be fixed relatively simple by removing the \texttt{continue} statement in the game loop. This will ensure that the rendering of the load menu is always done, and the \texttt{IsMouseButtonPressed} state is flushed properly.
+
+Verification of the bug fix can be done by following these steps:
+\begin{enumerate}
+    \item Start the game and go to the load menu.
+    \item Tap the \texttt{Return to title screen} button at the bottom of the button.
+    \item The game returns to the title screen, and does not go back to the load menu immediately.
+\end{enumerate}
