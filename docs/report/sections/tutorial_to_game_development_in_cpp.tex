@@ -2,7 +2,7 @@
 
 \subsection{Introduction}
 
-C++ is one of the best programming languages for game development. In this tutorial, we will introduce the fundamentals of game development in C++ using the Raylib library.
+C++ is widely used for game development. In this tutorial, we will introduce the fundamentals of game development in C++ using the Raylib library.
 
 Created and published by Ramon Santamaria in November 2013, Raylib is a simple yet powerful library for game development. It is cross-platform and open-source, making it a great choice for both beginners and experienced developers.
 
@@ -18,7 +18,7 @@ Before getting started, you will need to install the following tools:
 This tutorial assumes that you already have a C++ compiler installed. You can download Git from \href{https://git-scm.com/downloads}{its official website}. To install GNU Make on Linux or macOS, use your package manager. On Windows, you can download it from \href{https://gnuwin32.sourceforge.net/packages/make.htm}{this page}.
 
 You can verify that you have installed the prerequisites by running the following commands in your terminal:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{bash}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{bash}
 git --version
 g++ --version
 make --version
@@ -28,12 +28,12 @@ If the tools are installed correctly, each command should display the correspond
 \subsection{Building and Installing Raylib}
 
 First, let's clone the Raylib repository from GitHub:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{bash}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{bash}
 git clone https://github.com/raysan5/raylib.git raylib-installer
 \end{minted}
 
 Next, we will build the static library:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{bash}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{bash}
 cd raylib-installer/src
 make PLATFORM=PLATFORM_DESKTOP
 \end{minted}
@@ -56,32 +56,32 @@ Create a new C++ project directory with the following structure:
 
 The \texttt{src/} directory contains the C++ source files, while the \texttt{assets/} directory contains images, fonts, and audio files. The \texttt{include/} directory contains the header files, and the \texttt{lib/} directory stores the compiled static library. Finally, the \texttt{Makefile} is used to build the project.
 
-Next, create a Makefile with the following content:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{makefile}
+Next, create a Makefile with the following content. Recipe lines must begin with a literal tab, not spaces; retain only the commands for your operating system.
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{makefile}
 CXX ?= g++ # Depends on your compiler
 SRC = $(wildcard src/*.cpp)
 CXXFLAGS = -Iinclude -std=c++17 # Depends on your compiler flags
 
 default:
-    # Keep only the commands for your operating system and remove the others
+	# Keep only the commands for your operating system and remove the others
 
-    # For Windows
-    $(CXX) $(SRC) -o Game.exe $(CXXFLAGS) -Llib -lraylib -lopengl32 -lgdi32 -lwinmm
-    Game.exe
+	# For Windows
+	$(CXX) $(SRC) -o Game.exe $(CXXFLAGS) -Llib -lraylib -lopengl32 -lgdi32 -lwinmm
+	Game.exe
 
-    # For Linux
-    $(CXX) $(SRC) -o Game $(CXXFLAGS) -Llib -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
-    ./Game
+	# For Linux
+	$(CXX) $(SRC) -o Game $(CXXFLAGS) -Llib -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+	./Game
 
-    # For macOS
-    $(CXX) $(SRC) -o Game $(CXXFLAGS) -Llib -lraylib -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo
-    ./Game
+	# For macOS
+	$(CXX) $(SRC) -o Game $(CXXFLAGS) -Llib -lraylib -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo
+	./Game
 \end{minted}
 
 \subsection{Creating a Simple Game}
 
 It is now time to start coding! We will begin by creating a basic application window. Create a new file named \texttt{src/main.cpp} and add the following code:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 #include "raylib.h"
 
 int main() {
@@ -108,7 +108,7 @@ int main() {
 \end{minted}
 
 Notice how straightforward Raylib's syntax is. Now, build and run the project using the Makefile:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{bash}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{bash}
 make
 \end{minted}
 
@@ -122,7 +122,7 @@ This command should compile the code and launch the application. You should see 
 \subsection{Game Loop}
 
 In the previous example, the game continues running until the user closes the window. This behavior is achieved through a game loop, which is a fundamental concept in game development. The game loop continuously updates the game state and renders graphics until the user decides to exit. The general structure of a game loop is as follows:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 while (!WindowShouldClose()) {
     // Handle user input
     // Update the game state
@@ -134,7 +134,7 @@ while (!WindowShouldClose()) {
 \end{minted}
 
 Two other important concepts in game development are frame rate and delta time. The frame rate is the number of frames rendered per second. Delta time, on the other hand, is the time taken to complete a frame and is usually measured in seconds. Frame rate and delta time are inversely related: as the frame rate increases, delta time decreases, and vice versa. In Raylib, you can set the target frame rate using the \texttt{SetTargetFPS()} function and retrieve the delta time using the \texttt{GetFrameTime()} function:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 SetTargetFPS(60); // Set the target frame rate to 60 FPS
 while (!WindowShouldClose()) {
     float deltaTime = GetFrameTime(); // Get the delta time in seconds
@@ -159,14 +159,14 @@ Raylib provides a simple and intuitive way to render graphics. You can use its b
 \end{figure}
 
 Raylib's drawing functions are straightforward to use. For example, you can draw a rectangle using the \texttt{DrawRectangle()} function:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 // Draw a red rectangle with its top-left corner at (100, 100)
 // and a width of 200 and a height of 150
 DrawRectangle(100, 100, 200, 150, RED);
 \end{minted}
 
 Other shapes, images, and text can be drawn in a similar manner:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 // Draw a blue circle centered at (400, 300) with a radius of 50
 DrawCircle(400, 300, 50, BLUE);
 
@@ -180,7 +180,7 @@ DrawTexture(myTexture, 300, 200, RED);
 \subsection{Handling User Input}
 
 A game needs to receive and respond to user input. Raylib provides a simple way to handle input from keyboards, mice, and gamepads. You can use the \texttt{IsKeyPressed()} and \texttt{IsKeyReleased()} functions to check whether a key has been pressed or released:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 // Check if the space key is pressed
 if (IsKeyPressed(KEY_SPACE)) {
     // Perform an action when the space key is pressed (e.g., jump)
@@ -198,7 +198,7 @@ Some other useful functions for handling user input are:
     \item \texttt{IsMouseButtonPressed(MOUSE\_BUTTON\_<NAME>)}: Checks whether a mouse button has been pressed.
     \item \texttt{GetMousePosition()}: Returns the current position of the mouse cursor.
 \end{itemize}
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 // Check if the space key is being held down
 if (IsKeyDown(KEY_SPACE)) {
     // Perform an action while the space key is held down (e.g., increase jump power)
@@ -217,7 +217,7 @@ Vector2 mousePosition = GetMousePosition();
 \subsection{Managing Game Assets}
 
 Game assets come in various forms: images, fonts, and audio files. Raylib provides a simple way to load and manage these assets. You can load textures using the \texttt{LoadTexture()} function:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 Texture2D texture = LoadTexture("assets/my_image.png");
 
 // Inside the drawing loop
@@ -228,7 +228,7 @@ UnloadTexture(texture);
 \end{minted}
 
 In addition, you can load a font using the \texttt{LoadFont()} function:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 Font font = LoadFont("assets/my_font.ttf");
 
 // Inside the drawing loop
@@ -241,7 +241,7 @@ UnloadFont(font);
 % Audio assets: sound effects and music
 
 Game audio can be divided into two main categories: sound effects and music. Let us start with sound effects. You can load a sound effect using the \texttt{LoadSound()} function:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 Sound sound = LoadSound("assets/my_sound.wav");
 
 // Inside the drawing loop
@@ -254,7 +254,7 @@ UnloadSound(sound);
 \end{minted}
 
 Next, you can load a music file using the \texttt{LoadMusicStream()} function:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 Music music = LoadMusicStream("assets/my_music.mp3");
 PlayMusicStream(music); // Play the music stream
 
@@ -266,7 +266,7 @@ UnloadMusicStream(music);
 \end{minted}
 
 Remember to initialize the audio device using the \texttt{InitAudioDevice()} function before loading any audio files. After unloading all audio resources, close the audio device using the \texttt{CloseAudioDevice()} function:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 // Initialize the audio device
 InitAudioDevice();
 
@@ -286,7 +286,7 @@ To put your newly acquired knowledge into practice, try this small challenge: re
 
 Below is a simple implementation using Raylib that demonstrates player movement, jumping mechanics, obstacle generation, collision detection, and score tracking.
 
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
+\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
 #include "raylib.h"
 #include <vector>
 

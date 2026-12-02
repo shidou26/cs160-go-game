@@ -59,3 +59,4 @@ All usages are listed in the AI Usage Log below.
 | AI48 | 2026-11-24 | Le Hong Anh | ChatGPT (GPT-6) | Scanning | scan through this tex for mistakes and bugs | To scan through tex for bugs in code and grammar mistakes in text | tutorial_to_game_development.tex | 
 | AI49 | 2026-11-27 | Le Hong Anh | ChatGPT (GPT-6) | Generating code | create a template for the table in the testing document, first, show me what you gonna do | To make a template for testing document table | testing_document.tex |
 | AI50 | 2026-11-30 | Le Hong Anh | ChatGPT (GPT-6) | Generating image | draw a flowchart for me describe the flow of current code | To draw flowchart | design_document.tex | 
+| AI51 | 2026-12-2 | Le Hong Anh | ChatGPT (GPT-6) | Generating code | merge the sections with my template | To unite the files into one template | code_modification.tex and testing_document.tex |

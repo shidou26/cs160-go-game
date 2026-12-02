@@ -4,7 +4,7 @@
 
 \begin{itemize}
     \item \textbf{Two-player mode:} Two players compete on the same device.
-    black moves first, and turns alternate between black and white after
+    Black moves first, and turns alternate between black and white after
     each valid move or pass.
 
     \item \textbf{Player vs.\ AI mode:} The human player controls black,
@@ -50,7 +50,7 @@
 \subsection{Board Representation}
 
 \begin{itemize} 
-    \item Implement a graphical representation of the Go board using Raylib library.
+    \item Implement a graphical representation of the Go board using the Raylib library.
     \item Players can place stones on the board by clicking on the desired intersection.
     \item Visual and audio feedback are provided when a stone is placed.
     \item In \textbf{2-player mode}, alternate turns between players, with the current player's turn indicated on the UI.
@@ -64,7 +64,7 @@
     \item Implement the rules of Go:
     \begin{itemize}
         \item Stone placement
-        \item Connected-group detection: Identify groups of same-color stones connected horizontally or vertically.
+        \item Connected-group detection: Identify orthogonally connected groups of same-color stones.
         \item Liberties: Identify empty intersections adjacent horizontally or vertically to a group; count each distinct liberty once when evaluating groups for the AI.
         \item Capturing stones
         \item Suicide prevention: Reject moves that leave the placed stone's group without liberties, unless capturing opposing stones creates liberties.

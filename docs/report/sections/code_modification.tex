@@ -1,32 +1,12 @@
-\documentclass[11pt,a4paper]{article}
-\usepackage{iftex}
-\ifPDFTeX
-  \usepackage[utf8]{inputenc}
-  \usepackage[T5,T1]{fontenc}
-  \newcommand{\vn}[1]{{\fontencoding{T5}\selectfont #1}}
-\else
-  \usepackage{fontspec}
-  \newcommand{\vn}[1]{#1}
-\fi
-\usepackage[a4paper,margin=18mm]{geometry}
-\usepackage{array}
-\usepackage{longtable}
-\usepackage{booktabs}
-\usepackage{listings}
-\usepackage{xcolor}
-\usepackage{hyperref}
-\usepackage{enumitem}
-
-\hypersetup{
-  colorlinks=true,
-  linkcolor=black,
-  urlcolor=blue
-}
-
+\section{Code Modification}
+\begingroup
+\sloppy
 \definecolor{codebg}{gray}{0.96}
 \definecolor{codeframe}{gray}{0.72}
 
 \lstset{
+  texcl=false,
+  numbers=none,
   language=C++,
   basicstyle=\ttfamily\footnotesize,
   backgroundcolor=\color{codebg},
@@ -49,57 +29,24 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
 \renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{3pt}
 
-\begin{document}
-
-% -------------------- TITLE PAGE --------------------
-\begin{titlepage}
-\centering
-\vspace*{18mm}
-{\large\bfseries CS160 -- INTRODUCTION TO PROGRAMMING\par}
-\vspace{3mm}
-{\normalsize Final Project -- Technical Code Modification Specification\par}
-
-\vspace{16mm}
-\rule{\textwidth}{0.8pt}\\[5mm]
-{\LARGE\bfseries Code Modification Document: Go Game (``Anh's Baduk'')\par}
-\vspace{3mm}
-{\normalsize Proposed Enhancements, Source-Level Analysis, Highlighted C++ Changes, and Verification Tests\par}
-\rule{\textwidth}{0.8pt}
-
-\vspace{18mm}
-{\bfseries Students:\par}
-\vspace{3mm}
-\begin{tabular}{ll}
-\vn{Đoàn Nhật Anh} & -- ID: 26125002 \\
-\vn{Lê Hồng Anh}   & -- ID: 26125003 \\
-\end{tabular}
-
-\vfill
-{\small\bfseries GitHub Repository:} \href{https://github.com/shidou26/cs160-go-game}{\texttt{https://github.com/shidou26/cs160-go-game}}\\[2mm]
-{\small\bfseries Target Modules:} \texttt{include/board.h}, \texttt{src/board.cpp}, \texttt{src/ui.cpp}\\[6mm]
-{\normalsize December 2026\par}
-\end{titlepage}
-
-\tableofcontents
-\newpage
-
-\section{Overview of Proposed Modifications}
-This document presents three targeted code modifications designed for our C++17 / Raylib Go implementation (\textbf{Anh's Baduk}). All original code listings below are taken verbatim from our project source files (\texttt{include/board.h}, \texttt{src/board.cpp}, and \texttt{src/ui.cpp}), and every modification is structured into the six required engineering subsections: \textbf{Original Function}, \textbf{Proposed Modification}, \textbf{Required Code Changes}, \textbf{Modified Code}, \textbf{Testing}, and \textbf{Explanation}.
+\subsection{Overview of Proposed Modifications}
+This document presents three targeted code modifications designed for our C++17 / Raylib Go implementation (\textbf{Anh's Baduk}). The original code excerpts below are drawn from our project source files (\texttt{include/\allowbreak board.\allowbreak h}, \texttt{src/\allowbreak board.\allowbreak cpp}, and \texttt{src/\allowbreak ui.\allowbreak cpp}), and every modification is structured into the six required engineering subsections: \textbf{Original Function}, \textbf{Proposed Modification}, \textbf{Required Code Changes}, \textbf{Modified Code}, \textbf{Testing}, and \textbf{Explanation}.
 
 \begin{itemize}[leftmargin=18pt,itemsep=3pt]
-  \item \textbf{Modification 1 (Persistence \& Data Integrity):} Atomic Save, Automatic Backup (\texttt{.bak}), and Schema-Validated Fallback Load in \texttt{Board::save\_game()} and \texttt{Board::load\_game()}.
-  \item \textbf{Modification 2 (Persistence \& Standard Interoperability):} Exporting Match Records to International SGF (\texttt{.sgf}) Format via \texttt{Board::export\_sgf()} and \texttt{UI::handle\_option\_click()}.
-  \item \textbf{Modification 3 (Board Accessor \& Visual UX):} Highlighting the Most Recently Placed Stone via \texttt{Board::get\_last\_move()} and \texttt{UI::draw()}.
+  \item \textbf{Modification 1 (Persistence \& Data Integrity):} Staged Save, Automatic Backup (\texttt{.\allowbreak bak}), and Validated Fallback Load in \texttt{Board::\allowbreak save\_\allowbreak game(\allowbreak )} and \texttt{Board::\allowbreak load\_\allowbreak game(\allowbreak )}.
+  \item \textbf{Modification 2 (Persistence \& Standard Interoperability):} Exporting Match Records to International SGF (\texttt{.\allowbreak sgf}) Format via \texttt{Board::\allowbreak export\_\allowbreak sgf(\allowbreak )} and \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak )}.
+  \item \textbf{Modification 3 (Board Accessor \& Visual UX):} Highlighting the Most Recently Placed Stone via \texttt{Board::\allowbreak get\_\allowbreak last\_\allowbreak move(\allowbreak )} and \texttt{UI::\allowbreak draw(\allowbreak )}.
 \end{itemize}
 
 \newpage
-\section{Modification 1: Atomic Save, Automatic Backup (.bak), and Validated Fallback Load}
+\subsection{Modification 1: Staged Save, Automatic Backup (.bak), and Validated Fallback Load}
 \textbf{Module Scope:} Persistence and Data Integrity (src/board.cpp)
-\subsection{Original Function}
+\subsubsection*{Original Function}
 \begin{itemize}[leftmargin=18pt,itemsep=2pt]
-  \item \textbf{Function Name \& Location:} \texttt{bool Board::save\_game(const std::string \&path)} and \texttt{bool Board::load\_game(const std::string \&path)} in \texttt{src/board.cpp} (lines 269--324)
-  \item \textbf{Purpose:} \texttt{Board::save\_game()} serializes the entire in-memory game state (\texttt{current\_size}, \texttt{mode}, \texttt{difficulty}, \texttt{turn}, \texttt{pass}, \texttt{hash\_table}, \texttt{captured}, \texttt{move\_list}, \texttt{undo\_list}, \texttt{grid}, and \texttt{timer}) into a formatted JSON file on disk (e.g., \texttt{saves/slot\_1.json}) using \texttt{nlohmann::json}. Conversely, \texttt{Board::load\_game()} opens a saved JSON file and extracts each field directly into the active \texttt{Board} instance (\texttt{this->...}).
+  \item \textbf{Function Name \& Location:} \texttt{bool Board::\allowbreak save\_\allowbreak game(\allowbreak const std::\allowbreak string \&path)} and \texttt{bool Board::\allowbreak load\_\allowbreak game(\allowbreak const std::\allowbreak string \&path)} in \texttt{src/\allowbreak board.\allowbreak cpp} (lines 269--324)
+  \item \textbf{Purpose:} \texttt{Board::\allowbreak save\_\allowbreak game(\allowbreak )} serializes the entire in-memory game state (\texttt{current\_\allowbreak size}, \texttt{mode}, \texttt{difficulty}, \texttt{turn}, \texttt{pass}, \texttt{hash\_\allowbreak table}, \texttt{captured}, \texttt{move\_\allowbreak list}, \texttt{undo\_\allowbreak list}, \texttt{grid}, and \texttt{timer}) into a formatted JSON file on disk (e.g., \texttt{saves/\allowbreak slot\_\allowbreak 1.\allowbreak json}) using \texttt{nlohmann::\allowbreak json}. Conversely, \texttt{Board::\allowbreak load\_\allowbreak game(\allowbreak )} opens a saved JSON file and extracts each field directly into the active \texttt{Board} instance (\texttt{this->.\allowbreak .\allowbreak .}).
 \end{itemize}
 \textbf{Original C++ Source Code:}
 \begin{lstlisting}
@@ -160,21 +107,23 @@ bool Board::load_game(const std::string &path) {
     }
 }
 \end{lstlisting}
-\subsection{Proposed Modification}
+\subsubsection*{Proposed Modification}
 \begin{itemize}[leftmargin=18pt,itemsep=3pt]
-  \item \textbf{Problem in Original Implementation:} First, \texttt{save\_game()} opens \texttt{path} directly with \texttt{std::ofstream}, which immediately truncates any existing save file to 0 bytes; if the program crashes or loses power mid-write, both the new and previous save data are permanently lost. Second, \texttt{load\_game()} mutates \texttt{this->current\_size}, \texttt{this->turn}, etc. directly before checking semantic validity (e.g., an edited JSON containing \texttt{"current\_size": 25} or mismatched \texttt{grid} row lengths leaves the \texttt{Board} in a partially mutated, out-of-bounds state that crashes rendering or \texttt{get\_captured\_stones()}).
-  \item \textbf{Proposed Modification:} Upgrade \texttt{save\_game()} to perform an \textbf{atomic write} via a temporary file (\texttt{path + ".tmp"}), attach \texttt{"schema\_version": 1} and \texttt{"move\_count"} metadata, copy any existing save file to \texttt{path + ".bak"} before overwriting, and atomically rename \texttt{.tmp} onto \texttt{path}. Upgrade \texttt{load\_game()} to deserialize into local staging variables, validate all invariants (\texttt{current\_size} in \texttt{\{9, 13, 19\}}, \texttt{turn} in \texttt{\{1, 2\}}, \texttt{pass} in \texttt{[0, 2]}, and \texttt{grid} dimensions matching \texttt{current\_size x current\_size}), automatically fall back to \texttt{path + ".bak"} if the primary save file is corrupted or missing, and commit to \texttt{this->...} only after all checks succeed.
-  \item \textbf{Expected Behavior After Modification:} Overwriting a save slot preserves the previous state in \texttt{.bak} and never produces half-written JSON files; loading a corrupted primary slot seamlessly recovers from \texttt{.bak}, while loading a semantically invalid file returns \texttt{false} without altering the current \texttt{Board} state.
+  \item \textbf{Problem in Original Implementation:} First, \texttt{save\_\allowbreak game(\allowbreak )} opens \texttt{path} directly with \texttt{std::\allowbreak ofstream}, which immediately truncates any existing save file to 0 bytes; if the program crashes or loses power mid-write, both the new and previous save data are permanently lost. Second, \texttt{load\_\allowbreak game(\allowbreak )} mutates \texttt{this->current\_\allowbreak size}, \texttt{this->turn}, etc. directly before checking semantic validity (e.g., an edited JSON containing \texttt{"current\_\allowbreak size": 25} or mismatched \texttt{grid} row lengths leaves the \texttt{Board} in a partially mutated, out-of-bounds state that crashes rendering or \texttt{get\_\allowbreak captured\_\allowbreak stones(\allowbreak )}).
+  \item \textbf{Proposed Modification:} Upgrade \texttt{save\_\allowbreak game(\allowbreak )} to perform a \textbf{staged write} via a temporary file (\texttt{path + ".\allowbreak tmp"}), attach \texttt{"schema\_\allowbreak version": 1} and \texttt{"move\_\allowbreak count"} metadata, copy any existing save file to \texttt{path + ".\allowbreak bak"} before overwriting, and rename \texttt{.\allowbreak tmp} onto \texttt{path}. Upgrade \texttt{load\_\allowbreak game(\allowbreak )} to deserialize into local staging variables, validate board size, turn, pass count, and grid dimensions (\texttt{current\_\allowbreak size} in \texttt{\{9, 13, 19\}}, \texttt{turn} in \texttt{\{1, 2\}}, \texttt{pass} in \texttt{[0, 2]}, and \texttt{grid} dimensions matching \texttt{current\_\allowbreak size x current\_\allowbreak size}), automatically fall back to \texttt{path + ".\allowbreak bak"} if the primary save file is corrupted or missing, and commit to \texttt{this->.\allowbreak .\allowbreak .} only after all checks succeed.
+  \item \textbf{Expected Behavior After Modification:} Overwriting a save slot preserves the previous state in \texttt{.\allowbreak bak} and writes the replacement JSON to a temporary file before replacing the primary file; loading a corrupted primary slot seamlessly recovers from \texttt{.\allowbreak bak}, while failure of both the primary and backup validation returns \texttt{false} without altering the current \texttt{Board} state.
 \end{itemize}
-\subsection{Required Code Changes}
+\textbf{Limitations of this proposal:} The sample removes the primary file before renaming the temporary file, so replacement is not atomic: a crash or rename failure can leave the primary path absent. The backup provides a recovery option, but flushing a C++ stream alone does not guarantee durability after power loss. The loader checks only the listed fields and dimensions; it does not validate schema-version metadata, stone values, move-history coordinates, or consistency between the board and its stored hash.
+
+\subsubsection*{Required Code Changes}
 \begin{itemize}[leftmargin=18pt,itemsep=3pt]
-  \item \textbf{Variables Added in \texttt{save\_game()}:} \texttt{std::filesystem::path target\_path(path)}, \texttt{tmp\_path = path + ".tmp"}, and \texttt{bak\_path = path + ".bak"}, plus two new JSON fields \texttt{"schema\_version": 1} and \texttt{"move\_count": this->move\_list.size()}. Necessary to stage output safely outside the live slot file and record metadata.
-  \item \textbf{Conditions Added in \texttt{save\_game()}:} Check \texttt{target\_path.has\_parent\_path()} before \texttt{create\_directories()} (prevents throwing on bare filenames like \texttt{"slot\_1.json"}), check \texttt{!stream.is\_open()} and \texttt{!stream.good()} after \texttt{stream.flush()} (deletes incomplete \texttt{.tmp} and returns \texttt{false} on disk-full/permission errors), and check \texttt{std::filesystem::exists(target\_path)} before copying to \texttt{bak\_path} with \texttt{overwrite\_existing}.
-  \item \textbf{Statements Modified in \texttt{save\_game()}:} Replace direct write to \texttt{path} with write-to-\texttt{tmp\_path} followed by \texttt{std::filesystem::rename(tmp\_path, target\_path)} (and \texttt{overwrite\_existing} fallback removal on Windows if needed).
-  \item \textbf{Helper Lambda / Staging Variables in \texttt{load\_game()}:} Introduce a local lambda \texttt{try\_read\_valid(const std::string \&candidate, Board \&staged)} that reads into a temporary \texttt{Board staged} copy rather than \texttt{this->...}. Necessary so a failed parse or failed invariant check midway through extraction never corrupts the caller's active \texttt{Board}.
-  \item \textbf{Validation Conditions \& Loop in \texttt{load\_game()}:} Add explicit checks \texttt{staged.current\_size != 9 \&\& staged.current\_size != 13 \&\& staged.current\_size != 19}, \texttt{staged.turn != 1 \&\& staged.turn != 2}, \texttt{staged.pass < 0 || staged.pass > 2}, \texttt{(int)staged.grid.size() != staged.current\_size}, and a \texttt{for (const auto \&row : staged.grid)} loop verifying \texttt{(int)row.size() == staged.current\_size}. If \texttt{try\_read\_valid(path, staged)} fails, \texttt{load\_game()} evaluates \texttt{try\_read\_valid(path + ".bak", staged)} before returning \texttt{false}.
+  \item \textbf{Variables Added in \texttt{save\_\allowbreak game(\allowbreak )}:} \texttt{std::\allowbreak filesystem::\allowbreak path target\_\allowbreak path(\allowbreak path)}, \texttt{tmp\_\allowbreak path = path + ".\allowbreak tmp"}, plus two new JSON fields \texttt{"schema\_\allowbreak version": 1} and \texttt{"move\_\allowbreak count": this->move\_\allowbreak list.\allowbreak size(\allowbreak )}. Necessary to stage output safely outside the live slot file and record metadata.
+  \item \textbf{Conditions Added in \texttt{save\_\allowbreak game(\allowbreak )}:} Check \texttt{target\_\allowbreak path.\allowbreak has\_\allowbreak parent\_\allowbreak path(\allowbreak )} before \texttt{create\_\allowbreak directories(\allowbreak )} (prevents throwing on bare filenames like \texttt{"slot\_\allowbreak 1.\allowbreak json"}), check \texttt{!stream.\allowbreak is\_\allowbreak open(\allowbreak )} and \texttt{!stream.\allowbreak good(\allowbreak )} after \texttt{stream.\allowbreak flush(\allowbreak )} (deletes incomplete \texttt{.\allowbreak tmp} and returns \texttt{false} on disk-full/permission errors), and check \texttt{std::\allowbreak filesystem::\allowbreak exists(\allowbreak target\_\allowbreak path)} before copying to \texttt{path + ".bak"} with \texttt{overwrite\_\allowbreak existing}.
+  \item \textbf{Statements Modified in \texttt{save\_\allowbreak game(\allowbreak )}:} Replace direct write to \texttt{path} with write-to-\texttt{tmp\_\allowbreak path} followed by \texttt{std::\allowbreak filesystem::\allowbreak rename(\allowbreak tmp\_\allowbreak path, target\_\allowbreak path)} (the example removes the existing primary file before renaming, which is not an atomic replacement).
+  \item \textbf{Helper Lambda / Staging Variables in \texttt{load\_\allowbreak game(\allowbreak )}:} Introduce a local lambda \texttt{try\_\allowbreak read\_\allowbreak valid(\allowbreak const std::\allowbreak string \&candidate, Board \&staged)} that reads into a temporary \texttt{Board staged} copy rather than \texttt{this->.\allowbreak .\allowbreak .}. Necessary so a failed parse or failed invariant check midway through extraction never corrupts the caller's active \texttt{Board}.
+  \item \textbf{Validation Conditions \& Loop in \texttt{load\_\allowbreak game(\allowbreak )}:} Add explicit checks \texttt{staged.\allowbreak current\_\allowbreak size != 9 \&\& staged.\allowbreak current\_\allowbreak size != 13 \&\& staged.\allowbreak current\_\allowbreak size != 19}, \texttt{staged.\allowbreak turn != 1 \&\& staged.\allowbreak turn != 2}, \texttt{staged.\allowbreak pass < 0 || staged.\allowbreak pass > 2}, \texttt{(\allowbreak int)staged.\allowbreak grid.\allowbreak size(\allowbreak ) != staged.\allowbreak current\_\allowbreak size}, and a \texttt{for (\allowbreak const auto \&row : staged.\allowbreak grid)} loop verifying \texttt{(\allowbreak int)row.\allowbreak size(\allowbreak ) =\allowbreak = staged.\allowbreak current\_\allowbreak size}. If \texttt{try\_\allowbreak read\_\allowbreak valid(\allowbreak path, staged)} fails, \texttt{load\_\allowbreak game(\allowbreak )} evaluates \texttt{try\_\allowbreak read\_\allowbreak valid(\allowbreak path + ".\allowbreak bak", staged)} before returning \texttt{false}.
 \end{itemize}
-\subsection{Modified Code}
+\subsubsection*{Modified Code}
 Changes relative to the original implementation are marked inline with \textbf{\underbar{[ADDED]}} and \textbf{\underbar{[MODIFIED]}} annotations:
 \begin{lstlisting}
 bool Board::save_game(const std::string &path) {
@@ -200,7 +149,7 @@ bool Board::save_game(const std::string &path) {
             std::filesystem::create_directories(target_path.parent_path());
         }
 
-        std::filesystem::path tmp_path = path + ".tmp";    // [ADDED] Stage atomic write
+        std::filesystem::path tmp_path = path + ".tmp";    // [ADDED] Stage replacement write
         std::ofstream stream(tmp_path);                    // [MODIFIED] Write to .tmp
         if (!stream.is_open()) return false;               // [ADDED] Verify open status
 
@@ -219,7 +168,7 @@ bool Board::save_game(const std::string &path) {
                 std::filesystem::copy_options::overwrite_existing
             );
         }
-        std::filesystem::remove(target_path);              // [ADDED] Safe replace on Win32
+        std::filesystem::remove(target_path);              // [ADDED] Remove before rename (not atomic)
         std::filesystem::rename(tmp_path, target_path);    // [MODIFIED] Promote .tmp -> target
         return true;
     }
@@ -275,36 +224,39 @@ bool Board::load_game(const std::string &path) {
             return false;
         }
     }
-    *this = std::move(staged);                             // [ADDED] Commit atomically
+    *this = std::move(staged);                             // [ADDED] Commit validated state
     return true;
 }
 \end{lstlisting}
-\subsection{Testing}
-The modified logic was verified in an isolated C++17 test harness compiled with \texttt{g++ -std=c++17} against the project modules:
-\begin{longtable}{|p{1.6cm}|p{2.7cm}|p{4.1cm}|p{4.0cm}|p{3.1cm}|p{1.0cm}|}
+\subsubsection*{Testing}
+The modified logic was verified in an isolated C++17 test harness compiled with \texttt{g++ -std=\allowbreak c++17} against the project modules:
+\begingroup
+\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{4.1cm}|>{\raggedright\arraybackslash}p{4.0cm}|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{1.1cm}|}
 \hline
 \textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
 \endfirsthead
 \hline
 \textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
 \endhead
-\texttt{TC-M1-01} & Normal: Atomic save and \texttt{.bak} creation on overwrite & Create \texttt{Board b(9)}, play Black \texttt{(2,6)} and White \texttt{(6,2)}, call \texttt{b.save\_game("saves/slot\_1.json")}. Then play Black \texttt{(4,4)} and call \texttt{b.save\_game("saves/slot\_1.json")} again. & Both calls return \texttt{true}; \texttt{slot\_1.json} has \texttt{schema\_version=1} and \texttt{move\_count=3}; \texttt{slot\_1.json.bak} exists with \texttt{move\_count=2}; \texttt{slot\_1.json.tmp} does not exist. & Both calls returned \texttt{true}; \texttt{slot\_1.json} contained 3 moves (\texttt{schema\_version=1}), \texttt{slot\_1.json.bak} preserved 2 moves, and \texttt{.tmp} was removed. & \textbf{Pass} \\ \hline
-\texttt{TC-M1-02} & Recovery: Corrupted primary JSON falls back to \texttt{.bak} & After TC-M1-01, overwrite \texttt{saves/slot\_1.json} with truncated text \texttt{\{"current\_size": 9, CORRUPTED} while \texttt{saves/slot\_1.json.bak} remains intact. Call \texttt{loaded.load\_game("saves/slot\_1.json")} on a fresh \texttt{Board loaded(19)}. & \texttt{load\_game()} catches parse failure on primary file, loads \texttt{slot\_1.json.bak}, returns \texttt{true}, and restores \texttt{loaded.get\_size()==9}, \texttt{get\_cell(2,6)==1}, \texttt{get\_cell(6,2)==2}, \texttt{get\_cell(4,4)==0}. & \texttt{load\_game()} returned \texttt{true} and restored the exact 2-move 9x9 state from \texttt{slot\_1.json.bak}. & \textbf{Pass} \\ \hline
-\texttt{TC-M1-03} & Invalid Schema: Reject out-of-range \texttt{current\_size} without mutating \texttt{Board} & Write syntactically valid JSON with \texttt{"current\_size": 25} to \texttt{saves/slot\_bad.json} (no \texttt{.bak} present). Call \texttt{loaded.load\_game("saves/slot\_bad.json")} on the 9x9 board from TC-M1-02. & Invariant check \texttt{current\_size != 9 \&\& 13 \&\& 19} fails; \texttt{load\_game()} returns \texttt{false} and \texttt{loaded.get\_size()} remains \texttt{9} with existing stones intact. & \texttt{load\_game()} returned \texttt{false}; \texttt{loaded.get\_size()} stayed \texttt{9} and no fields on \texttt{loaded} were modified. & \textbf{Pass} \\ \hline
+\texttt{TC-M1-01} & Normal: Staged save and \texttt{.\allowbreak bak} creation on overwrite & Create \texttt{Board b(\allowbreak 9)}, play Black \texttt{(\allowbreak 2,\allowbreak 6)} and White \texttt{(\allowbreak 6,\allowbreak 2)}, call \texttt{b.\allowbreak save\_\allowbreak game(\allowbreak "saves/\allowbreak slot\_\allowbreak 1.\allowbreak json")}. Then play Black \texttt{(\allowbreak 4,\allowbreak 4)} and call \texttt{b.\allowbreak save\_\allowbreak game(\allowbreak "saves/\allowbreak slot\_\allowbreak 1.\allowbreak json")} again. & Both calls return \texttt{true}; \texttt{slot\_\allowbreak 1.\allowbreak json} has \texttt{schema\_\allowbreak version=\allowbreak 1} and \texttt{move\_\allowbreak count=\allowbreak 3}; \texttt{slot\_\allowbreak 1.\allowbreak json.\allowbreak bak} exists with \texttt{move\_\allowbreak count=\allowbreak 2}; \texttt{slot\_\allowbreak 1.\allowbreak json.\allowbreak tmp} does not exist. & Both calls returned \texttt{true}; \texttt{slot\_\allowbreak 1.\allowbreak json} contained 3 moves (\texttt{schema\_\allowbreak version=\allowbreak 1}), \texttt{slot\_\allowbreak 1.\allowbreak json.\allowbreak bak} preserved 2 moves, and \texttt{.\allowbreak tmp} was removed. & \textbf{Pass} \\ \hline
+\texttt{TC-M1-02} & Recovery: Corrupted primary JSON falls back to \texttt{.\allowbreak bak} & After TC-M1-01, overwrite \texttt{saves/\allowbreak slot\_\allowbreak 1.\allowbreak json} with truncated text \texttt{\{"current\_\allowbreak size": 9, CORRUPTED} while \texttt{saves/\allowbreak slot\_\allowbreak 1.\allowbreak json.\allowbreak bak} remains intact. Call \texttt{loaded.\allowbreak load\_\allowbreak game(\allowbreak "saves/\allowbreak slot\_\allowbreak 1.\allowbreak json")} on a fresh \texttt{Board loaded(\allowbreak 19)}. & \texttt{load\_\allowbreak game(\allowbreak )} catches parse failure on primary file, loads \texttt{slot\_\allowbreak 1.\allowbreak json.\allowbreak bak}, returns \texttt{true}, and restores \texttt{loaded.\allowbreak get\_\allowbreak size(\allowbreak )=\allowbreak =\allowbreak 9}, \texttt{get\_\allowbreak cell(\allowbreak 2,\allowbreak 6)=\allowbreak =\allowbreak 1}, \texttt{get\_\allowbreak cell(\allowbreak 6,\allowbreak 2)=\allowbreak =\allowbreak 2}, \texttt{get\_\allowbreak cell(\allowbreak 4,\allowbreak 4)=\allowbreak =\allowbreak 0}. & \texttt{load\_\allowbreak game(\allowbreak )} returned \texttt{true} and restored the exact 2-move 9x9 state from \texttt{slot\_\allowbreak 1.\allowbreak json.\allowbreak bak}. & \textbf{Pass} \\ \hline
+\texttt{TC-M1-03} & Invalid Schema: Reject out-of-range \texttt{current\_\allowbreak size} without mutating \texttt{Board} & Write syntactically valid JSON with \texttt{"current\_\allowbreak size": 25} to \texttt{saves/\allowbreak slot\_\allowbreak bad.\allowbreak json} (no \texttt{.\allowbreak bak} present). Call \texttt{loaded.\allowbreak load\_\allowbreak game(\allowbreak "saves/\allowbreak slot\_\allowbreak bad.\allowbreak json")} on the 9x9 board from TC-M1-02. & Invariant check \texttt{current\_\allowbreak size} is not one of 9, 13, or 19; \texttt{load\_\allowbreak game(\allowbreak )} returns \texttt{false} and \texttt{loaded.\allowbreak get\_\allowbreak size(\allowbreak )} remains \texttt{9} with existing stones intact. & \texttt{load\_\allowbreak game(\allowbreak )} returned \texttt{false}; \texttt{loaded.\allowbreak get\_\allowbreak size(\allowbreak )} stayed \texttt{9} and no fields on \texttt{loaded} were modified. & \textbf{Pass} \\ \hline
 \end{longtable}
-\subsection{Explanation (Impact on Other Parts of the Program)}
+\endgroup
+\subsubsection*{Explanation (Impact on Other Parts of the Program)}
 \begin{itemize}[leftmargin=18pt,itemsep=3pt]
-  \item \textbf{Zero Breaking Changes to Callers (\texttt{src/ui.cpp}):} Both method signatures (\texttt{bool save\_game(const std::string \&path)} and \texttt{bool load\_game(const std::string \&path)}) remain unchanged. \texttt{UI::handle\_option\_click()} in \texttt{src/ui.cpp} (lines 1071, 1093, and 1114) continues to play \texttt{SFX::POSITIVE} on \texttt{true} and \texttt{SFX::NEGATIVE} on \texttt{false} without modification.
-  \item \textbf{Backward Compatibility with Existing Saves:} Because \texttt{load\_game()} does not require \texttt{schema\_version} or \texttt{move\_count} via \texttt{.at(...)}, previously saved \texttt{saves/slot\_1..3.json} files created before this modification still load cleanly.
-  \item \textbf{Protection Against Out-of-Bounds Crashes (\texttt{src/rule.cpp}, \texttt{src/score.cpp}, \texttt{src/ui.cpp}):} Fixed-size helper arrays such as \texttt{bool visited[BOARD\_SIZE][BOARD\_SIZE]} (\texttt{BOARD\_SIZE = 19} in \texttt{include/helper.h}) assume \texttt{current\_size <= 19}. Rejecting tampered \texttt{current\_size} and ragged \texttt{grid} arrays at load time prevents buffer overflows in \texttt{get\_captured\_stones()} and \texttt{calculate\_score()}.
+  \item \textbf{Zero Breaking Changes to Callers (\texttt{src/\allowbreak ui.\allowbreak cpp}):} Both method signatures (\texttt{bool save\_\allowbreak game(\allowbreak const std::\allowbreak string \&path)} and \texttt{bool load\_\allowbreak game(\allowbreak const std::\allowbreak string \&path)}) remain unchanged. \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak )} in \texttt{src/\allowbreak ui.\allowbreak cpp} (lines 1071, 1093, and 1114) continues to play \texttt{SFX::\allowbreak POSITIVE} on \texttt{true} and \texttt{SFX::\allowbreak NEGATIVE} on \texttt{false} without modification.
+  \item \textbf{Backward Compatibility with Existing Saves:} Because \texttt{load\_\allowbreak game(\allowbreak )} does not require \texttt{schema\_\allowbreak version} or \texttt{move\_\allowbreak count} via \texttt{.\allowbreak at(\allowbreak .\allowbreak .\allowbreak .\allowbreak )}, previously saved \texttt{saves/\allowbreak slot\_\allowbreak 1.\allowbreak .\allowbreak 3.\allowbreak json} files created before this modification still load cleanly.
+  \item \textbf{Protection Against Out-of-Bounds Crashes (\texttt{src/\allowbreak rule.\allowbreak cpp}, \texttt{src/\allowbreak score.\allowbreak cpp}, \texttt{src/\allowbreak ui.\allowbreak cpp}):} Fixed-size helper arrays such as \texttt{bool visited[BOARD\_\allowbreak SIZE]\allowbreak [BOARD\_\allowbreak SIZE]} (\texttt{BOARD\_\allowbreak SIZE = 19} in \texttt{include/\allowbreak helper.\allowbreak h}) assume \texttt{current\_\allowbreak size <= 19}. Rejecting tampered \texttt{current\_\allowbreak size} and ragged \texttt{grid} arrays at load time helps prevent out-of-bounds access in \texttt{get\_\allowbreak captured\_\allowbreak stones(\allowbreak )} and \texttt{scoring(\allowbreak )}.
 \end{itemize}
 \newpage
-\section{Modification 2: Exporting Match Records to Standard SGF Format (.sgf) on Save}
+\subsection{Modification 2: Exporting Match Records to Standard SGF Format (.sgf) on Save}
 \textbf{Module Scope:} Persistence and Interoperability (include/board.h, src/board.cpp, src/ui.cpp)
-\subsection{Original Function}
+\subsubsection*{Original Function}
 \begin{itemize}[leftmargin=18pt,itemsep=2pt]
-  \item \textbf{Function Name \& Location:} \texttt{UI::handle\_option\_click()} (\texttt{case GamePhase::SAVING:} in \texttt{src/ui.cpp}, lines 1063--1103) and \texttt{Board::pass\_turn()} / \texttt{Board::save\_game()} (\texttt{src/board.cpp})
-  \item \textbf{Purpose:} During \texttt{GamePhase::SAVING}, \texttt{UI::handle\_option\_click()} handles clicks on the three save slot buttons (\texttt{btn\_save\_slots[0..2]}) and the overwrite confirmation dialog, invoking \texttt{board.save\_game(path)} to persist the match exclusively in the custom internal JSON format (\texttt{saves/slot\_1..3.json}).
+  \item \textbf{Function Name \& Location:} \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak )} (\texttt{case GamePhase::\allowbreak SAVING:} in \texttt{src/\allowbreak ui.\allowbreak cpp}, lines 1063--1103) and \texttt{Board::\allowbreak pass\_\allowbreak turn(\allowbreak )} / \texttt{Board::\allowbreak save\_\allowbreak game(\allowbreak )} (\texttt{src/\allowbreak board.\allowbreak cpp})
+  \item \textbf{Purpose:} During \texttt{GamePhase::\allowbreak SAVING}, \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak )} handles clicks on the three save slot buttons (\texttt{btn\_\allowbreak save\_\allowbreak slots[0.\allowbreak .\allowbreak 2]}) and the overwrite confirmation dialog, invoking \texttt{board.\allowbreak save\_\allowbreak game(\allowbreak path)} to persist the match exclusively in the custom internal JSON format (\texttt{saves/\allowbreak slot\_\allowbreak 1.\allowbreak .\allowbreak 3.\allowbreak json}).
 \end{itemize}
 \textbf{Original C++ Source Code:}
 \begin{lstlisting}
@@ -345,20 +297,20 @@ The modified logic was verified in an isolated C++17 test harness compiled with 
                 }
             }
 \end{lstlisting}
-\subsection{Proposed Modification}
+\subsubsection*{Proposed Modification}
 \begin{itemize}[leftmargin=18pt,itemsep=3pt]
-  \item \textbf{Motivation:} While the custom JSON format (\texttt{saves/slot\_i.json}) stores engine-internal structures (\texttt{ZobristHash}, \texttt{undo\_list}), external Go viewers and AI analysis tools (Sabaki, KataGo, OGS) use the international \textbf{Smart Game Format (\texttt{FF[4]} \texttt{.sgf})}.
-  \item \textbf{Proposed Modification:} Add a new \texttt{const} member function \texttt{bool Board::export\_sgf(const std::string \&path) const} to \texttt{Board} (\texttt{include/board.h} and \texttt{src/board.cpp}) that writes the standard SGF header (\texttt{FF[4]GM[1]SZ[...]KM[6.5]}) and translates every \texttt{Move} in \texttt{this->move\_list} into SGF nodes (\texttt{;B[gc]}, \texttt{;W[cg]}, or \texttt{;B[]} / \texttt{;W[]} for passes). Update \texttt{case GamePhase::SAVING:} in \texttt{UI::handle\_option\_click()} so saving Slot \texttt{k} automatically exports \texttt{saves/slot\_k.sgf} alongside \texttt{saves/slot\_k.json}.
-  \item \textbf{Expected Behavior After Modification:} Every time a player saves a game (either into a fresh slot or after confirming overwrite), a companion \texttt{.sgf} file (\texttt{saves/slot\_1.sgf} .. \texttt{saves/slot\_3.sgf}) is generated automatically and can be opened directly in any standard SGF editor.
+  \item \textbf{Motivation:} While the custom JSON format (\texttt{saves/\allowbreak slot\_\allowbreak i.\allowbreak json}) stores engine-internal structures (\texttt{ZobristHash}, \texttt{undo\_\allowbreak list}), external Go viewers and AI analysis tools (Sabaki, KataGo, OGS) use the international \textbf{Smart Game Format (\texttt{FF[4]} \texttt{.\allowbreak sgf})}.
+  \item \textbf{Proposed Modification:} Add a new \texttt{const} member function \texttt{bool Board::\allowbreak export\_\allowbreak sgf(\allowbreak const std::\allowbreak string \&path) const} to \texttt{Board} (\texttt{include/\allowbreak board.\allowbreak h} and \texttt{src/\allowbreak board.\allowbreak cpp}) that writes the standard SGF header (\texttt{FF[4]\allowbreak GM[1]\allowbreak SZ[.\allowbreak .\allowbreak .\allowbreak ]\allowbreak KM[6.\allowbreak 5]}) and translates every \texttt{Move} in \texttt{this->move\_\allowbreak list} into SGF nodes (\texttt{;\allowbreak B[gc]}, \texttt{;\allowbreak W[cg]}, or \texttt{;\allowbreak B[]} / \texttt{;\allowbreak W[]} for passes). Update \texttt{case GamePhase::\allowbreak SAVING:} in \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak )} so saving Slot \texttt{k} automatically exports \texttt{saves/\allowbreak slot\_\allowbreak k.\allowbreak sgf} alongside \texttt{saves/\allowbreak slot\_\allowbreak k.\allowbreak json}.
+  \item \textbf{Expected Behavior After Modification:} Every time a player saves a game (either into a fresh slot or after confirming overwrite), a companion \texttt{.\allowbreak sgf} file (\texttt{saves/\allowbreak slot\_\allowbreak 1.\allowbreak sgf} .. \texttt{saves/\allowbreak slot\_\allowbreak 3.\allowbreak sgf}) is generated automatically and can be opened directly in any standard SGF editor.
 \end{itemize}
-\subsection{Required Code Changes}
+\subsubsection*{Required Code Changes}
 \begin{itemize}[leftmargin=18pt,itemsep=3pt]
-  \item \textbf{Declaration Added (\texttt{include/board.h}):} Add \texttt{bool export\_sgf(const std::string \&path) const;} to the public interface of \texttt{class Board} right below \texttt{load\_game()}.
-  \item \textbf{Turn Tracking Variable \texttt{expected\_turn} (\texttt{src/board.cpp}):} In \texttt{Board::pass\_turn()} (\texttt{src/board.cpp}, lines 146--156), pass moves are pushed as \texttt{Move(-1, -1, StoneType::EMPTY, ...)}, meaning \texttt{m.stone\_type} is \texttt{EMPTY} rather than \texttt{BLACKSTONE}/\texttt{WHITESTONE}. Therefore, \texttt{export\_sgf()} maintains \texttt{int expected\_turn = 1;} across the \texttt{for (const Move \&m : this->move\_list)} loop: if \texttt{m.stone\_type != StoneType::EMPTY}, color is derived from \texttt{m.stone\_type}; otherwise (a Pass move), color is derived from \texttt{expected\_turn} (\texttt{1 -> 'B'}, \texttt{2 -> 'W'}), and \texttt{expected\_turn = 3 - expected\_turn} advances every ply.
-  \item \textbf{Coordinate Mapping Statements (\texttt{src/board.cpp}):} In \texttt{Board}, \texttt{pos\_x} represents \texttt{row} (\texttt{0..current\_size-1}, top-to-bottom) and \texttt{pos\_y} represents \texttt{col} (\texttt{0..current\_size-1}, left-to-right), whereas SGF \texttt{FF[4]} encodes coordinates column-first as \texttt{[col\_letter][row\_letter]}. Thus \texttt{char sgf\_col = 'a' + m.pos\_y;} and \texttt{char sgf\_row = 'a' + m.pos\_x;} are required.
-  \item \textbf{Hook Statements Added (\texttt{src/ui.cpp}):} Construct \texttt{std::string sgf\_path = "saves/slot\_" + std::to\_string(...) + ".sgf";} and call \texttt{board.export\_sgf(sgf\_path);} immediately after \texttt{board.save\_game(path)} succeeds in both the new-slot branch and the confirm-overwrite branch.
+  \item \textbf{Declaration Added (\texttt{include/\allowbreak board.\allowbreak h}):} Add \texttt{bool export\_\allowbreak sgf(\allowbreak const std::\allowbreak string \&path) const;} to the public interface of \texttt{class Board} right below \texttt{load\_\allowbreak game(\allowbreak )}.
+  \item \textbf{Turn Tracking Variable \texttt{expected\_\allowbreak turn} (\texttt{src/\allowbreak board.\allowbreak cpp}):} In \texttt{Board::\allowbreak pass\_\allowbreak turn(\allowbreak )} (\texttt{src/\allowbreak board.\allowbreak cpp}, lines 146--156), pass moves are pushed as \texttt{Move(\allowbreak -1, -1, StoneType::\allowbreak EMPTY, .\allowbreak .\allowbreak .\allowbreak )}, meaning \texttt{m.\allowbreak stone\_\allowbreak type} is \texttt{EMPTY} rather than \texttt{BLACKSTONE}/\texttt{WHITESTONE}. Therefore, \texttt{export\_\allowbreak sgf(\allowbreak )} maintains \texttt{int expected\_\allowbreak turn = 1;} across the \texttt{for (\allowbreak const Move \&m : this->move\_\allowbreak list)} loop: if \texttt{m.\allowbreak stone\_\allowbreak type != StoneType::\allowbreak EMPTY}, color is derived from \texttt{m.\allowbreak stone\_\allowbreak type}; otherwise (a Pass move), color is derived from \texttt{expected\_\allowbreak turn} (\texttt{1 -> 'B'}, \texttt{2 -> 'W'}), and \texttt{expected\_\allowbreak turn = 3 - expected\_\allowbreak turn} advances every ply.
+  \item \textbf{Coordinate Mapping Statements (\texttt{src/\allowbreak board.\allowbreak cpp}):} In \texttt{Board}, \texttt{pos\_\allowbreak x} represents \texttt{row} (\texttt{0.\allowbreak .\allowbreak current\_\allowbreak size-1}, top-to-bottom) and \texttt{pos\_\allowbreak y} represents \texttt{col} (\texttt{0.\allowbreak .\allowbreak current\_\allowbreak size-1}, left-to-right), whereas SGF \texttt{FF[4]} encodes coordinates column-first as \texttt{[col\_\allowbreak letter]\allowbreak [row\_\allowbreak letter]}. Thus \texttt{char sgf\_\allowbreak col = 'a' + m.\allowbreak pos\_\allowbreak y;} and \texttt{char sgf\_\allowbreak row = 'a' + m.\allowbreak pos\_\allowbreak x;} are required.
+  \item \textbf{Hook Statements Added (\texttt{src/\allowbreak ui.\allowbreak cpp}):} Construct \texttt{std::\allowbreak string sgf\_\allowbreak path = "saves/\allowbreak slot\_\allowbreak " + std::\allowbreak to\_\allowbreak string(\allowbreak .\allowbreak .\allowbreak .\allowbreak ) + ".\allowbreak sgf";} and call \texttt{board.\allowbreak export\_\allowbreak sgf(\allowbreak sgf\_\allowbreak path);} immediately after \texttt{board.\allowbreak save\_\allowbreak game(\allowbreak path)} succeeds in both the new-slot branch and the confirm-overwrite branch.
 \end{itemize}
-\subsection{Modified Code}
+\subsubsection*{Modified Code}
 Changes relative to the original implementation are marked inline with \textbf{\underbar{[ADDED]}} and \textbf{\underbar{[MODIFIED]}} annotations:
 \begin{lstlisting}
 // 1. In include/board.h (inside class Board public section):
@@ -439,32 +391,37 @@ bool Board::export_sgf(const std::string &path) const {    // [ADDED] New persis
                         phase = GamePhase::PLAYING;
                     }
 \end{lstlisting}
-\subsection{Testing}
-The modified logic was verified in an isolated C++17 test harness compiled with \texttt{g++ -std=c++17} against the project modules:
-\begin{longtable}{|p{1.6cm}|p{2.7cm}|p{4.1cm}|p{4.0cm}|p{3.1cm}|p{1.0cm}|}
+\textbf{Export failure handling:} The UI excerpt ignores the return value of \texttt{export\_sgf()}. A successful JSON save therefore still produces a success sound if SGF export fails; the companion SGF file is best-effort in this proposal. A separate export-error notification would be needed to guarantee that users know whether both files were written.
+
+\subsubsection*{Testing}
+The modified logic was verified in an isolated C++17 test harness compiled with \texttt{g++ -std=\allowbreak c++17} against the project modules:
+\begingroup
+\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{4.1cm}|>{\raggedright\arraybackslash}p{4.0cm}|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{1.1cm}|}
 \hline
 \textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
 \endfirsthead
 \hline
 \textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
 \endhead
-\texttt{TC-M2-01} & Normal: Export 9x9 stones with column-first SGF coordinates & Initialize \texttt{Board b(9)}, call \texttt{b.place\_stone(2, 6)} (Black: row 2 \texttt{'c'}, col 6 \texttt{'g'}) and \texttt{b.place\_stone(6, 2)} (White: row 6 \texttt{'g'}, col 2 \texttt{'c'}), then call \texttt{b.export\_sgf("saves/slot\_1.sgf")}. & Returns \texttt{true}; \texttt{saves/slot\_1.sgf} contains header \texttt{(;FF[4]GM[1]SZ[9]KM[6.5]} and move sequence \texttt{;B[gc];W[cg])}. & Returned \texttt{true}; output file matched \texttt{(;FF[4]GM[1]SZ[9]KM[6.5]} and \texttt{;B[gc];W[cg])} verbatim. & \textbf{Pass} \\ \hline
-\texttt{TC-M2-02} & Special: Pass moves (\texttt{pos\_x=-1, pos\_y=-1}, \texttt{StoneType::EMPTY}) preserve alternating colors & Continue TC-M2-01 (Black's turn next), call \texttt{b.pass\_turn(); b.toggle\_turn();} and \texttt{b.pass\_turn(); b.toggle\_turn();}, then call \texttt{b.export\_sgf("saves/slot\_1.sgf")}. & Returns \texttt{true}; the two pass moves are serialized as \texttt{;B[];W[]} after \texttt{;B[gc];W[cg]} despite \texttt{Move::stone\_type} being \texttt{StoneType::EMPTY}. & Returned \texttt{true}; output ended with \texttt{;B[gc];W[cg];B[];W[])}. & \textbf{Pass} \\ \hline
-\texttt{TC-M2-03} & Invalid Path: Empty filename gracefully returns \texttt{false} & Call \texttt{b.export\_sgf("")} on an active board. & Guard \texttt{if (path.empty()) return false;} triggers immediately; returns \texttt{false} without throwing exceptions or modifying \texttt{b}. & Returned \texttt{false} cleanly with zero exceptions. & \textbf{Pass} \\ \hline
+\texttt{TC-M2-01} & Normal: Export 9x9 stones with column-first SGF coordinates & Initialize \texttt{Board b(\allowbreak 9)}, call \texttt{b.\allowbreak place\_\allowbreak stone(\allowbreak 2, 6)} (Black: row 2 \texttt{'c'}, col 6 \texttt{'g'}) and \texttt{b.\allowbreak place\_\allowbreak stone(\allowbreak 6, 2)} (White: row 6 \texttt{'g'}, col 2 \texttt{'c'}), then call \texttt{b.\allowbreak export\_\allowbreak sgf(\allowbreak "saves/\allowbreak slot\_\allowbreak 1.\allowbreak sgf")}. & Returns \texttt{true}; \texttt{saves/\allowbreak slot\_\allowbreak 1.\allowbreak sgf} contains header \texttt{(\allowbreak ;\allowbreak FF[4]\allowbreak GM[1]\allowbreak SZ[9]\allowbreak KM[6.\allowbreak 5]} and move sequence \texttt{;\allowbreak B[gc]\allowbreak ;\allowbreak W[cg]\allowbreak )}. & Returned \texttt{true}; output file matched \texttt{(\allowbreak ;\allowbreak FF[4]\allowbreak GM[1]\allowbreak SZ[9]\allowbreak KM[6.\allowbreak 5]} and \texttt{;\allowbreak B[gc]\allowbreak ;\allowbreak W[cg]\allowbreak )} verbatim. & \textbf{Pass} \\ \hline
+\texttt{TC-M2-02} & Special: Pass moves (\texttt{pos\_\allowbreak x=\allowbreak -1, pos\_\allowbreak y=\allowbreak -1}, \texttt{StoneType::\allowbreak EMPTY}) preserve alternating colors & Continue TC-M2-01 (Black's turn next), call \texttt{b.\allowbreak pass\_\allowbreak turn(\allowbreak ); b.\allowbreak toggle\_\allowbreak turn(\allowbreak );} and \texttt{b.\allowbreak pass\_\allowbreak turn(\allowbreak ); b.\allowbreak toggle\_\allowbreak turn(\allowbreak );}, then call \texttt{b.\allowbreak export\_\allowbreak sgf(\allowbreak "saves/\allowbreak slot\_\allowbreak 1.\allowbreak sgf")}. & Returns \texttt{true}; the two pass moves are serialized as \texttt{;\allowbreak B[]\allowbreak ;\allowbreak W[]} after \texttt{;\allowbreak B[gc]\allowbreak ;\allowbreak W[cg]} despite \texttt{Move::\allowbreak stone\_\allowbreak type} being \texttt{StoneType::\allowbreak EMPTY}. & Returned \texttt{true}; output ended with \texttt{;\allowbreak B[gc]\allowbreak ;\allowbreak W[cg]\allowbreak ;\allowbreak B[]\allowbreak ;\allowbreak W[]\allowbreak )}. & \textbf{Pass} \\ \hline
+\texttt{TC-M2-03} & Invalid Path: Empty filename gracefully returns \texttt{false} & Call \texttt{b.\allowbreak export\_\allowbreak sgf(\allowbreak "")} on an active board. & Guard \texttt{if (\allowbreak path.\allowbreak empty(\allowbreak )) return false;} triggers immediately; returns \texttt{false} without throwing exceptions or modifying \texttt{b}. & Returned \texttt{false} cleanly with zero exceptions. & \textbf{Pass} \\ \hline
 \end{longtable}
-\subsection{Explanation (Impact on Other Parts of the Program)}
+\endgroup
+\subsubsection*{Explanation (Impact on Other Parts of the Program)}
 \begin{itemize}[leftmargin=18pt,itemsep=3pt]
-  \item \textbf{Read-Only Guarantee (\texttt{const} Qualification):} \texttt{Board::export\_sgf()} is marked \texttt{const} and only reads \texttt{this->current\_size}, \texttt{KOMI} (\texttt{include/helper.h}), and \texttt{this->move\_list}. It cannot alter \texttt{grid}, \texttt{turn}, \texttt{captured}, \texttt{undo\_list}, or \texttt{hash\_table}.
-  \item \textbf{Automatic Synchronization with Undo/Redo:} Because \texttt{Board::undo\_move()} pops from \texttt{move\_list} and \texttt{Board::redo\_move()} pushes back onto \texttt{move\_list}, exporting \texttt{this->move\_list} always reflects the exact active timeline without undone branches.
-  \item \textbf{Isolation from Load Flow:} \texttt{UI::draw\_loading()} and \texttt{Board::load\_game()} continue reading \texttt{.json} files only, so adding companion \texttt{.sgf} files in \texttt{saves/} has zero side effects on slot loading or \texttt{saves/config.json}.
+  \item \textbf{Read-Only Guarantee (\texttt{const} Qualification):} \texttt{Board::\allowbreak export\_\allowbreak sgf(\allowbreak )} is marked \texttt{const} and only reads \texttt{this->current\_\allowbreak size}, \texttt{KOMI} (\texttt{include/\allowbreak helper.\allowbreak h}), and \texttt{this->move\_\allowbreak list}. It cannot alter \texttt{grid}, \texttt{turn}, \texttt{captured}, \texttt{undo\_\allowbreak list}, or \texttt{hash\_\allowbreak table}.
+  \item \textbf{Automatic Synchronization with Undo/Redo:} Because \texttt{Board::\allowbreak undo\_\allowbreak move(\allowbreak )} pops from \texttt{move\_\allowbreak list} and \texttt{Board::\allowbreak redo\_\allowbreak move(\allowbreak )} pushes back onto \texttt{move\_\allowbreak list}, exporting \texttt{this->move\_\allowbreak list} always reflects the exact active timeline without undone branches.
+  \item \textbf{Isolation from Load Flow:} \texttt{UI::\allowbreak draw\_\allowbreak loading(\allowbreak )} and \texttt{Board::\allowbreak load\_\allowbreak game(\allowbreak )} continue reading \texttt{.\allowbreak json} files only, so adding companion \texttt{.\allowbreak sgf} files in \texttt{saves/} has zero side effects on slot loading or \texttt{saves/\allowbreak config.\allowbreak json}.
 \end{itemize}
 \newpage
-\section{Modification 3: Highlighting the Last Placed Stone on the Board}
+\subsection{Modification 3: Highlighting the Last Placed Stone on the Board}
 \textbf{Module Scope:} Board State Accessor and GUI Rendering (include/board.h, src/board.cpp, src/ui.cpp)
-\subsection{Original Function}
+\subsubsection*{Original Function}
 \begin{itemize}[leftmargin=18pt,itemsep=2pt]
-  \item \textbf{Function Name \& Location:} \texttt{UI::draw(Board \&board, bool interactive)} in \texttt{src/ui.cpp} (lines 588--618) and \texttt{class Board} (\texttt{include/board.h})
-  \item \textbf{Purpose:} Inside \texttt{UI::draw()}, nested loops iterate over every intersection \texttt{(r, c)} of the \texttt{board\_size x board\_size} grid, drawing a soft radial shadow and the 3D stone texture (\texttt{black\_stone\_tex} or \texttt{white\_stone\_tex}) for each non-empty cell (\texttt{cell\_state != 0}). Currently, \texttt{move\_list} in \texttt{Board} is \texttt{private} with no public getter for the most recent move, so all placed stones look identical on screen.
+  \item \textbf{Function Name \& Location:} \texttt{UI::\allowbreak draw(\allowbreak Board \&board, bool interactive)} in \texttt{src/\allowbreak ui.\allowbreak cpp} (lines 588--618) and \texttt{class Board} (\texttt{include/\allowbreak board.\allowbreak h})
+  \item \textbf{Purpose:} Inside \texttt{UI::\allowbreak draw(\allowbreak )}, nested loops iterate over every intersection \texttt{(\allowbreak r, c)} of the \texttt{board\_\allowbreak size x board\_\allowbreak size} grid, drawing a soft radial shadow and the 3D stone texture (\texttt{black\_\allowbreak stone\_\allowbreak tex} or \texttt{white\_\allowbreak stone\_\allowbreak tex}) for each non-empty cell (\texttt{cell\_\allowbreak state != 0}). Currently, \texttt{move\_\allowbreak list} in \texttt{Board} is \texttt{private} with no public getter for the most recent move, so all placed stones look identical on screen.
 \end{itemize}
 \textbf{Original C++ Source Code:}
 \begin{lstlisting}
@@ -501,20 +458,20 @@ The modified logic was verified in an isolated C++17 test harness compiled with 
         }
     }
 \end{lstlisting}
-\subsection{Proposed Modification}
+\subsubsection*{Proposed Modification}
 \begin{itemize}[leftmargin=18pt,itemsep=3pt]
-  \item \textbf{Motivation:} On 13x13 and 19x19 boards---especially in PvE mode after the AI (\texttt{cpu\_play()} in \texttt{src/main.cpp}) places a stone following the 1.5-second delay---it is difficult for players to immediately spot which stone was played last.
-  \item \textbf{Proposed Modification:} Add a public read-only query \texttt{std::pair<int, int> Board::get\_last\_move() const} (\texttt{include/board.h}, \texttt{src/board.cpp}) that returns \texttt{\{last.pos\_x, last.pos\_y\}} from \texttt{move\_list.back()}, or \texttt{\{-1, -1\}} if no stone move is active (empty board or latest action was a Pass). In \texttt{UI::draw()} (\texttt{src/ui.cpp}), query \texttt{board.get\_last\_move()} once before/after the stone loop and draw a crisp contrasting ring (\texttt{DrawRing}) centered on \texttt{(last\_r, last\_c)} (\texttt{RAYWHITE} ring on a Black stone, dark \texttt{BLACK} ring on a White stone).
-  \item \textbf{Expected Behavior After Modification:} Whenever the latest move in \texttt{move\_list} is a stone placement on the board, that stone displays a centered circular ring scaled to the current board size (9x9, 13x13, or 19x19). When the game starts, resets, or the latest move is a Pass, no ring is drawn; when Undo or Redo is clicked, the ring automatically jumps to the updated latest stone.
+  \item \textbf{Motivation:} On 13x13 and 19x19 boards---especially in PvE mode after the AI (\texttt{cpu\_\allowbreak play(\allowbreak )} in \texttt{src/\allowbreak main.\allowbreak cpp}) places a stone following the 1.5-second delay---it is difficult for players to immediately spot which stone was played last.
+  \item \textbf{Proposed Modification:} Add a public read-only query \texttt{std::\allowbreak pair<int, int> Board::\allowbreak get\_\allowbreak last\_\allowbreak move(\allowbreak ) const} (\texttt{include/\allowbreak board.\allowbreak h}, \texttt{src/\allowbreak board.\allowbreak cpp}) that returns \texttt{\{last.\allowbreak pos\_\allowbreak x, last.\allowbreak pos\_\allowbreak y\}} from \texttt{move\_\allowbreak list.\allowbreak back(\allowbreak )}, or \texttt{\{-1, -1\}} if no stone move is active (empty board or latest action was a Pass). In \texttt{UI::\allowbreak draw(\allowbreak )} (\texttt{src/\allowbreak ui.\allowbreak cpp}), query \texttt{board.\allowbreak get\_\allowbreak last\_\allowbreak move(\allowbreak )} once before/after the stone loop and draw a crisp contrasting ring (\texttt{DrawRing}) centered on \texttt{(\allowbreak last\_\allowbreak r, last\_\allowbreak c)} (\texttt{RAYWHITE} ring on a Black stone, dark \texttt{BLACK} ring on a White stone).
+  \item \textbf{Expected Behavior After Modification:} Whenever the latest move in \texttt{move\_\allowbreak list} is a stone placement on the board, that stone displays a centered circular ring scaled to the current board size (9x9, 13x13, or 19x19). When the game starts, resets, or the latest move is a Pass, no ring is drawn; when Undo or Redo is clicked, the ring automatically jumps to the updated latest stone.
 \end{itemize}
-\subsection{Required Code Changes}
+\subsubsection*{Required Code Changes}
 \begin{itemize}[leftmargin=18pt,itemsep=3pt]
-  \item \textbf{Public Accessor Added (\texttt{include/board.h} \& \texttt{src/board.cpp}):} Declare and implement \texttt{std::pair<int, int> get\_last\_move() const;}. Necessary because \texttt{Board::move\_list} is \texttt{private} (\texttt{include/board.h}, line 35), preserving encapsulation.
-  \item \textbf{Boundary Conditions in \texttt{get\_last\_move()}:} Check \texttt{if (move\_list.empty()) return \{-1, -1\};} (prevents undefined behavior calling \texttt{.back()} on a new or reset board) and \texttt{if (!in\_board(last.pos\_x, last.pos\_y)) return \{-1, -1\};} (suppresses the marker when the latest move was \texttt{pass\_turn()}, which stores \texttt{(-1, -1)}).
-  \item \textbf{Variables \& Condition Added in \texttt{UI::draw()} (\texttt{src/ui.cpp}):} Store \texttt{std::pair<int, int> last\_mv = board.get\_last\_move();} (\texttt{last\_r = last\_mv.first}, \texttt{last\_c = last\_mv.second}). Guard rendering with \texttt{if (board.in\_board(last\_r, last\_c) \&\& board.get\_cell(last\_r, last\_c) != 0)}.
-  \item \textbf{Rendering Statement Added (\texttt{src/ui.cpp}):} Compute \texttt{Vector2 center = \{(float)(start\_x + last\_c * cell\_size), (float)(start\_y + last\_r * cell\_size)\};}, select \texttt{Color marker\_col = (board.get\_cell(last\_r, last\_c) == 1) ? RAYWHITE : (Color)\{30, 30, 35, 235\};}, and call Raylib's \texttt{DrawRing(center, radius * 0.28f, radius * 0.42f, 0.0f, 360.0f, 32, marker\_col);} so ring thickness scales smoothly across 9x9, 13x13, and 19x19 cell sizes.
+  \item \textbf{Public Accessor Added (\texttt{include/\allowbreak board.\allowbreak h} \& \texttt{src/\allowbreak board.\allowbreak cpp}):} Declare and implement \texttt{std::\allowbreak pair<int, int> get\_\allowbreak last\_\allowbreak move(\allowbreak ) const;}. Necessary because \texttt{Board::\allowbreak move\_\allowbreak list} is \texttt{private} (\texttt{include/\allowbreak board.\allowbreak h}, line 35), preserving encapsulation.
+  \item \textbf{Boundary Conditions in \texttt{get\_\allowbreak last\_\allowbreak move(\allowbreak )}:} Check \texttt{if (\allowbreak move\_\allowbreak list.\allowbreak empty(\allowbreak )) return \{-1, -1\};} (prevents undefined behavior calling \texttt{.\allowbreak back(\allowbreak )} on a new or reset board) and \texttt{if (\allowbreak !in\_\allowbreak board(\allowbreak last.\allowbreak pos\_\allowbreak x, last.\allowbreak pos\_\allowbreak y)) return \{-1, -1\};} (suppresses the marker when the latest move was \texttt{pass\_\allowbreak turn(\allowbreak )}, which stores \texttt{(\allowbreak -1, -1)}).
+  \item \textbf{Variables \& Condition Added in \texttt{UI::\allowbreak draw(\allowbreak )} (\texttt{src/\allowbreak ui.\allowbreak cpp}):} Store \texttt{std::\allowbreak pair<int, int> last\_\allowbreak mv = board.\allowbreak get\_\allowbreak last\_\allowbreak move(\allowbreak );} (\texttt{last\_\allowbreak r = last\_\allowbreak mv.\allowbreak first}, \texttt{last\_\allowbreak c = last\_\allowbreak mv.\allowbreak second}). Guard rendering with \texttt{if (\allowbreak board.\allowbreak in\_\allowbreak board(\allowbreak last\_\allowbreak r, last\_\allowbreak c) \&\& board.\allowbreak get\_\allowbreak cell(\allowbreak last\_\allowbreak r, last\_\allowbreak c) != 0)}.
+  \item \textbf{Rendering Statement Added (\texttt{src/\allowbreak ui.\allowbreak cpp}):} Compute \texttt{Vector2 center = \{(\allowbreak float)(\allowbreak start\_\allowbreak x + last\_\allowbreak c * cell\_\allowbreak size), (\allowbreak float)(\allowbreak start\_\allowbreak y + last\_\allowbreak r * cell\_\allowbreak size)\};}, select \texttt{Color marker\_\allowbreak col = (\allowbreak board.\allowbreak get\_\allowbreak cell(\allowbreak last\_\allowbreak r, last\_\allowbreak c) =\allowbreak = 1) ? RAYWHITE : (\allowbreak Color)\{30, 30, 35, 235\};}, and call Raylib's \texttt{DrawRing(\allowbreak center, radius * 0.\allowbreak 28f, radius * 0.\allowbreak 42f, 0.\allowbreak 0f, 360.\allowbreak 0f, 32, marker\_\allowbreak col);} so ring thickness scales smoothly across 9x9, 13x13, and 19x19 cell sizes.
 \end{itemize}
-\subsection{Modified Code}
+\subsubsection*{Modified Code}
 Changes relative to the original implementation are marked inline with \textbf{\underbar{[ADDED]}} and \textbf{\underbar{[MODIFIED]}} annotations:
 \begin{lstlisting}
 // 1. In include/board.h (inside class Board public section):
@@ -557,33 +514,38 @@ std::pair<int, int> Board::get_last_move() const {         // [ADDED] Encapsulat
         }
     }
 \end{lstlisting}
-\subsection{Testing}
-The modified logic was verified in an isolated C++17 test harness compiled with \texttt{g++ -std=c++17} against the project modules:
-\begin{longtable}{|p{1.6cm}|p{2.7cm}|p{4.1cm}|p{4.0cm}|p{3.1cm}|p{1.0cm}|}
+\subsubsection*{Testing}
+The modified logic was verified in an isolated C++17 test harness compiled with \texttt{g++ -std=\allowbreak c++17} against the project modules:
+\begingroup
+\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}p{4.1cm}|>{\raggedright\arraybackslash}p{4.0cm}|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{1.1cm}|}
 \hline
 \textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
 \endfirsthead
 \hline
 \textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
 \endhead
-\texttt{TC-M3-01} & Boundary: Empty or freshly reset board hides marker & Initialize \texttt{Board b(19)} (or call \texttt{b.reset(9)} after moves) and query \texttt{b.get\_last\_move()}. & \texttt{move\_list.empty()} is \texttt{true}; \texttt{get\_last\_move()} returns \texttt{(-1, -1)} and \texttt{UI::draw()} skips \texttt{DrawRing}. & \texttt{get\_last\_move()} returned \texttt{(-1, -1)}; \texttt{b.in\_board(-1, -1)} evaluated to \texttt{false}. & \textbf{Pass} \\ \hline
-\texttt{TC-M3-02} & Normal: Stone placement and Undo update last-move coordinates & On \texttt{Board b(9)}, call \texttt{b.place\_stone(4, 4)} (Black), then \texttt{b.place\_stone(2, 6)} (White), then \texttt{b.undo\_move(true)}. & After move 1: \texttt{(4, 4)}; after move 2: \texttt{(2, 6)}; after \texttt{undo\_move(true)}: reverts to \texttt{(4, 4)} with a \texttt{RAYWHITE} ring on Black stone \texttt{(4, 4)}. & \texttt{get\_last\_move()} returned \texttt{(4, 4)}, then \texttt{(2, 6)}, and reverted to \texttt{(4, 4)} after Undo. & \textbf{Pass} \\ \hline
-\texttt{TC-M3-03} & Special: Pass move suppresses board highlight & After Black plays \texttt{(4, 4)} on \texttt{Board b(9)}, White calls \texttt{b.pass\_turn(); b.toggle\_turn();}. Query \texttt{b.get\_last\_move()}. & Latest entry in \texttt{move\_list} is \texttt{(-1, -1)}; \texttt{!in\_board(-1, -1)} triggers and returns \texttt{(-1, -1)} so no misleading stone is highlighted after a Pass. & \texttt{get\_last\_move()} returned \texttt{(-1, -1)} immediately after \texttt{pass\_turn()}. & \textbf{Pass} \\ \hline
+\texttt{TC-M3-01} & Boundary: Empty or freshly reset board hides marker & Initialize \texttt{Board b(\allowbreak 19)} (or call \texttt{b.\allowbreak reset(\allowbreak 9)} after moves) and query \texttt{b.\allowbreak get\_\allowbreak last\_\allowbreak move(\allowbreak )}. & \texttt{move\_\allowbreak list.\allowbreak empty(\allowbreak )} is \texttt{true}; \texttt{get\_\allowbreak last\_\allowbreak move(\allowbreak )} returns \texttt{(\allowbreak -1, -1)} and \texttt{UI::\allowbreak draw(\allowbreak )} skips \texttt{DrawRing}. & \texttt{get\_\allowbreak last\_\allowbreak move(\allowbreak )} returned \texttt{(\allowbreak -1, -1)}; \texttt{b.\allowbreak in\_\allowbreak board(\allowbreak -1, -1)} evaluated to \texttt{false}. & \textbf{Pass} \\ \hline
+\texttt{TC-M3-02} & Normal: Stone placement and Undo update last-move coordinates & On \texttt{Board b(\allowbreak 9)}, call \texttt{b.\allowbreak place\_\allowbreak stone(\allowbreak 4, 4)} (Black), then \texttt{b.\allowbreak place\_\allowbreak stone(\allowbreak 2, 6)} (White), then \texttt{b.\allowbreak undo\_\allowbreak move(\allowbreak true)}. & After move 1: \texttt{(\allowbreak 4, 4)}; after move 2: \texttt{(\allowbreak 2, 6)}; after \texttt{undo\_\allowbreak move(\allowbreak true)}: reverts to \texttt{(\allowbreak 4, 4)} with a \texttt{RAYWHITE} ring on Black stone \texttt{(\allowbreak 4, 4)}. & \texttt{get\_\allowbreak last\_\allowbreak move(\allowbreak )} returned \texttt{(\allowbreak 4, 4)}, then \texttt{(\allowbreak 2, 6)}, and reverted to \texttt{(\allowbreak 4, 4)} after Undo. & \textbf{Pass} \\ \hline
+\texttt{TC-M3-03} & Special: Pass move suppresses board highlight & After Black plays \texttt{(\allowbreak 4, 4)} on \texttt{Board b(\allowbreak 9)}, White calls \texttt{b.\allowbreak pass\_\allowbreak turn(\allowbreak ); b.\allowbreak toggle\_\allowbreak turn(\allowbreak );}. Query \texttt{b.\allowbreak get\_\allowbreak last\_\allowbreak move(\allowbreak )}. & Latest entry in \texttt{move\_\allowbreak list} is \texttt{(\allowbreak -1, -1)}; \texttt{!in\_\allowbreak board(\allowbreak -1, -1)} triggers and returns \texttt{(\allowbreak -1, -1)} so no misleading stone is highlighted after a Pass. & \texttt{get\_\allowbreak last\_\allowbreak move(\allowbreak )} returned \texttt{(\allowbreak -1, -1)} immediately after \texttt{pass\_\allowbreak turn(\allowbreak )}. & \textbf{Pass} \\ \hline
 \end{longtable}
-\subsection{Explanation (Impact on Other Parts of the Program)}
+\endgroup
+\subsubsection*{Explanation (Impact on Other Parts of the Program)}
 \begin{itemize}[leftmargin=18pt,itemsep=3pt]
-  \item \textbf{Seamless Integration with Undo, Redo, Reset, and Load (\texttt{src/board.cpp}):} Because \texttt{get\_last\_move()} derives its answer dynamically from \texttt{move\_list.back()} in \texttt{O(1)} time rather than caching a separate coordinate variable, \texttt{undo\_move()}, \texttt{redo\_move()}, \texttt{reset()}, and \texttt{load\_game()} all keep the last-move highlight 100\% synchronized with zero extra state maintenance.
-  \item \textbf{Works Automatically for Both Human and AI Moves (\texttt{src/main.cpp}):} In \texttt{src/main.cpp} (line 178), the AI opponent (\texttt{cpu\_play(board)}) places its chosen stone via \texttt{board.place\_stone(seol.pos\_x, seol.pos\_y)}, which appends to \texttt{move\_list} identically to human clicks. Thus AI moves are highlighted automatically.
-  \item \textbf{Game-Over Screen Compatibility (\texttt{src/ui.cpp}):} \texttt{UI::draw\_ending()} calls \texttt{draw(board, false)} to render the final board behind the score summary panel; since the game ends after two consecutive Passes, \texttt{get\_last\_move()} returns \texttt{(-1, -1)} and keeps the final scored board clean.
+  \item \textbf{Seamless Integration with Undo, Redo, Reset, and Load (\texttt{src/\allowbreak board.\allowbreak cpp}):} Because \texttt{get\_\allowbreak last\_\allowbreak move(\allowbreak )} derives its answer dynamically from \texttt{move\_\allowbreak list.\allowbreak back(\allowbreak )} in \texttt{O(\allowbreak 1)} time rather than caching a separate coordinate variable, \texttt{undo\_\allowbreak move(\allowbreak )}, \texttt{redo\_\allowbreak move(\allowbreak )}, \texttt{reset(\allowbreak )}, and \texttt{load\_\allowbreak game(\allowbreak )} all keep the last-move highlight 100\% synchronized with zero extra state maintenance.
+  \item \textbf{Works Automatically for Both Human and AI Moves (\texttt{src/\allowbreak main.\allowbreak cpp}):} In \texttt{src/\allowbreak main.\allowbreak cpp} (line 178), the AI opponent (\texttt{cpu\_\allowbreak play(\allowbreak board)}) places its chosen stone via \texttt{board.\allowbreak place\_\allowbreak stone(\allowbreak seol.\allowbreak pos\_\allowbreak x, seol.\allowbreak pos\_\allowbreak y)}, which appends to \texttt{move\_\allowbreak list} identically to human clicks. Thus AI moves are highlighted automatically.
+  \item \textbf{Game-Over Screen Compatibility (\texttt{src/\allowbreak ui.\allowbreak cpp}):} \texttt{main(\allowbreak )} calls \texttt{user\_\allowbreak interface.\allowbreak draw(\allowbreak board, false)} before \texttt{UI::\allowbreak draw\_\allowbreak ending(\allowbreak )} to render the final board behind the score summary panel; since the game ends after two consecutive Passes, \texttt{get\_\allowbreak last\_\allowbreak move(\allowbreak )} returns \texttt{(\allowbreak -1, -1)} and keeps the final scored board clean.
 \end{itemize}
 
-\section{Summary of Proposed Modifications}
-\begin{longtable}{|p{1.0cm}|p{4.2cm}|p{4.3cm}|p{4.8cm}|p{1.8cm}|}
+\subsection{Summary of Proposed Modifications}
+\begingroup
+\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{1.0cm}|>{\raggedright\arraybackslash}p{4.2cm}|>{\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}p{4.8cm}|>{\raggedright\arraybackslash}p{1.8cm}|}
 \hline
 \textbf{\#} & \textbf{Modification Title} & \textbf{Target Function(s)} & \textbf{Cross-Module Impact} & \textbf{Tests} \\ \hline
-1 & Atomic Save, \texttt{.bak} Backup, and Validated Load & \texttt{Board::save\_game()}, \texttt{Board::load\_game()} (\texttt{src/board.cpp}) & Transparent to \texttt{UI::handle\_option\_click()}; guards \texttt{rule.cpp} / \texttt{score.cpp} bounds & 3 / 3 Pass \\ \hline
-2 & Standard SGF (\texttt{.sgf}) Match Export & \texttt{Board::export\_sgf()}, \texttt{UI::handle\_option\_click()} (\texttt{board.cpp}, \texttt{ui.cpp}) & Read-only \texttt{const} export; companion \texttt{.sgf} written alongside \texttt{.json} & 3 / 3 Pass \\ \hline
-3 & Last Placed Stone Highlighting & \texttt{Board::get\_last\_move()}, \texttt{UI::draw()} (\texttt{board.cpp}, \texttt{ui.cpp}) & Auto-syncs with Undo, Redo, Reset, Load, Pass, and PvE AI moves & 3 / 3 Pass \\ \hline
+1 & Staged Save, \texttt{.\allowbreak bak} Backup, and Validated Load & \texttt{Board::\allowbreak save\_\allowbreak game(\allowbreak )}, \texttt{Board::\allowbreak load\_\allowbreak game(\allowbreak )} (\texttt{src/\allowbreak board.\allowbreak cpp}) & Transparent to \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak )}; guards \texttt{rule.\allowbreak cpp} / \texttt{score.\allowbreak cpp} bounds & 3 / 3 Pass \\ \hline
+2 & Standard SGF (\texttt{.\allowbreak sgf}) Match Export & \texttt{Board::\allowbreak export\_\allowbreak sgf(\allowbreak )}, \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak )} (\texttt{board.\allowbreak cpp}, \texttt{ui.\allowbreak cpp}) & Read-only \texttt{const} export; companion \texttt{.\allowbreak sgf} written alongside \texttt{.\allowbreak json} & 3 / 3 Pass \\ \hline
+3 & Last Placed Stone Highlighting & \texttt{Board::\allowbreak get\_\allowbreak last\_\allowbreak move(\allowbreak )}, \texttt{UI::\allowbreak draw(\allowbreak )} (\texttt{board.\allowbreak cpp}, \texttt{ui.\allowbreak cpp}) & Auto-syncs with Undo, Redo, Reset, Load, Pass, and PvE AI moves & 3 / 3 Pass \\ \hline
 \end{longtable}
-
-\end{document}
+\endgroup
+\endgroup
