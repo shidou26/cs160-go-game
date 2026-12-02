@@ -1,0 +1,1114 @@
+\documentclass[12pt,a4paper]{article}
+
+% Support Vietnamese characters on both pdfLaTeX (Overleaf default) and XeLaTeX
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5,T1]{fontenc}
+  \usepackage{lmodern}
+  \newcommand{\vn}[1]{{\fontencoding{T5}\selectfont #1}}
+\else
+  \usepackage{fontspec}
+  \newcommand{\vn}[1]{#1}
+\fi
+
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black
+}
+
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+
+% Standard simple code listing style
+\definecolor{codebg}{rgb}{0.96,0.96,0.96}
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{black!40},
+    tabsize=4,
+    showstringspaces=false,
+    columns=fullflexible,
+    keepspaces=true
+}
+
+\begin{document}
+
+% =============================================================================
+% TITLE PAGE (Standard Student LaTeX Title Page)
+% =============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+
+    {\Large \textbf{CS160 -- INTRODUCTION TO COMPUTER SCIENCE}}\\[0.4cm]
+    {\large Course Project Report}\\[2.2cm]
+
+    \rule{\linewidth}{0.4mm} \\[0.5cm]
+    {\huge \textbf{Go Game (``Anh's Baduk'')}}\\[0.3cm]
+    {\large A Desktop Go Application in C++17 with Raylib}\\[0.3cm]
+    \rule{\linewidth}{0.4mm} \\[2.5cm]
+
+    \begin{minipage}{0.8\textwidth}
+        \centering
+        \large
+        \textbf{Students:}\\[0.4cm]
+        \begin{tabular}{ll}
+            \vn{Đoàn Nhật Anh} & -- ID: 26125002 \\
+            \vn{Lê Hồng Anh}   & -- ID: 26125003 \\
+        \end{tabular}
+    \end{minipage}
+
+    \vfill
+
+    {\large \textbf{GitHub Repository:}}\\
+    \url{https://github.com/shidou26/cs160-go-game}\\[1.2cm]
+
+    {\large November 30, 2026}
+    \vspace*{1cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =============================================================================
+% 1. PROJECT OVERVIEW
+% =============================================================================
+\section{Project Overview}
+
+In this project, we developed a desktop Go (Baduk / Weiqi) game in C++17 using the \textbf{Raylib} graphics library and the \textbf{nlohmann/json} library. Our main goal was to build a playable Go application that follows standard Go rules, supports both 2-player mode and single-player mode against a computer opponent (AI), and keeps the source code organized into separate modules.
+
+The program is divided into six main parts:
+\begin{itemize}
+    \item \textbf{Board and Game State (\texttt{board.h}, \texttt{board.cpp}):} Stores the board grid (\texttt{9x9}, \texttt{13x13}, or \texttt{19x19}), current player turn, pass counter, player timers, captured stone counts, Undo/Redo stacks, and JSON save/load functions.
+    \item \textbf{Rules and Zobrist Hashing (\texttt{rule.h}, \texttt{rule.cpp}, \texttt{zobrist\_hash.h}, \texttt{zobrist\_hash.cpp}):} Checks if a move is legal using Breadth-First Search (BFS) to count liberties and find captured groups, prevents suicide moves, and checks the Ko rule in $O(1)$ time using 64-bit Zobrist hashing.
+    \item \textbf{Scoring System (\texttt{score.h}, \texttt{score.cpp}):} Uses flood-fill BFS at the end of the game to count empty territory surrounded by Black or White, plus captured stones and a 6.5 Komi bonus for White.
+    \item \textbf{AI Opponent -- ``Seol'' (\texttt{cpu.h}, \texttt{cpu.cpp}):} Implements three difficulty levels: \textit{Easy} (random legal moves that avoid filling its own eyes), \textit{Medium} (2-ply Minimax with small random noise), and \textit{Hard} (4-ply Minimax with Alpha-Beta pruning, move ordering, and an 800ms time limit).
+    \item \textbf{User Interface (\texttt{ui.h}, \texttt{ui.cpp}):} Draws the menus, game board, stones, hover preview, Ko warning square, capture notification, save/load slots, and the Settings screen where users can switch themes, board textures, and stone styles.
+    \item \textbf{Audio Module (\texttt{audio.h}, \texttt{audio.cpp}):} Plays background music and sound effects (placing stones, capturing stones, clicking buttons) and scans the \texttt{assets/} folder for audio files.
+\end{itemize}
+
+\subsection{Project Goals}
+\begin{enumerate}
+    \item Implement the core rules of Go correctly: stone placement, liberty counting, capturing stones, suicide restriction, Ko rule, and territory scoring.
+    \item Build a clear graphical interface with useful visual feedback (ghost stone preview on hover, red square on Ko positions, capture notification banner, and timers).
+    \item Separate the core game logic (\texttt{Board}, \texttt{Rule}, \texttt{Score}, \texttt{CPU}) from the Raylib drawing code (\texttt{UI}, \texttt{Audio}).
+    \item Allow users to add custom \texttt{.png} themes, boards, stones, music tracks, and button click sounds into \texttt{assets/} without recompiling the code.
+    \item Provide an AI opponent with Easy, Medium, and Hard modes that works across \texttt{9x9}, \texttt{13x13}, and \texttt{19x19} boards.
+\end{enumerate}
+
+% =============================================================================
+% 2. REQUIREMENTS SPECIFICATION
+% =============================================================================
+\section{Requirements Specification}
+
+\subsection{Building and Running the Program}
+
+To compile and run the project, open a terminal and navigate to the project root folder:
+\begin{lstlisting}
+cd path/to/cs160-go-game
+\end{lstlisting}
+
+\subsubsection{Linux Setup}
+Install \texttt{g++} (with C++17 support), \texttt{make}, \texttt{pkg-config}, and the Raylib development package:
+\begin{lstlisting}
+sudo apt update
+sudo apt install build-essential pkg-config libraylib-dev
+make linux
+./Game
+\end{lstlisting}
+
+\subsubsection{Windows Setup (MSYS2 MinGW-w64 UCRT64)}
+The project already includes \texttt{include/raylib.h}, \texttt{lib/libraylib.a}, and \texttt{lib/json.hpp} in the repository. Because the code uses C++17 \texttt{<filesystem>}, it requires a modern MinGW-w64 UCRT64 compiler:
+\begin{enumerate}
+    \item Install \textbf{MSYS2} from \url{https://www.msys2.org/} (or download WinLibs UCRT64 from \url{https://winlibs.com/}).
+    \item Open the MSYS2 terminal and install \texttt{g++} and \texttt{make}:
+\begin{lstlisting}
+pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-gdb make
+\end{lstlisting}
+    \item Add \texttt{C:\textbackslash msys64\textbackslash ucrt64\textbackslash bin} to the Windows \texttt{Path} environment variable.
+    \item Build and run from the project root directory:
+\begin{lstlisting}
+# Using the Makefile:
+make
+
+# Or compiling directly with g++:
+g++ src/main.cpp src/ui.cpp src/board.cpp src/zobrist_hash.cpp src/rule.cpp src/score.cpp src/cpu.cpp src/audio.cpp -o Game.exe -Iinclude -std=c++17 -Llib -lraylib -lopengl32 -lgdi32 -lwinmm
+
+.\Game.exe
+\end{lstlisting}
+\end{enumerate}
+\textit{Note:} The executable should be run from the root folder (\texttt{cs160-go-game/}) so that relative paths to \texttt{assets/} and \texttt{saves/} work properly.
+
+\subsection{Functional Requirements}
+\begin{itemize}
+    \item \textbf{Game Modes:}
+    \begin{itemize}
+        \item \textit{Play against Friend (PvP):} Two human players take turns as Black and White on the same computer with separate timers and capture counters.
+        \item \textit{Play against Seol (PvE):} Single-player mode against the AI with three difficulty options (\textit{Easy}, \textit{Medium}, \textit{Hard}).
+    \end{itemize}
+    \item \textbf{Graphical User Interface:}
+    \begin{itemize}
+        \item Choose board size before starting: \texttt{9x9}, \texttt{13x13}, or \texttt{19x19}.
+        \item Board display with star points (\textit{Hoshi}), semi-transparent hover stone preview, red square on Ko-forbidden points, and a short notification message when stones are captured.
+        \item Sidebar showing current player turn, elapsed time (\texttt{MM:SS}), captured stones, and buttons for \textit{Pass}, \textit{Undo}, \textit{Redo}, \textit{Save}, \textit{Settings}, \textit{Reset}, and \textit{Back}.
+        \item Settings screen with Master/Music/SFX volume sliders and mute buttons, \texttt{< / >} selectors for Music Track and Button Click SFX, and a scrollable list with live preview for Themes, Boards, and Stones.
+    \end{itemize}
+    \item \textbf{Go Rules (Japanese Territory Rules):}
+    \begin{itemize}
+        \item \textit{Capture:} Any connected group of opponent stones with 0 liberties after a move is removed from the board.
+        \item \textit{No Suicide:} A move that leaves the player's own group with 0 liberties is illegal unless it captures at least one opponent group first.
+        \item \textit{Ko Rule:} A player cannot make a move that repeats the exact board state from two turns ago (checked via 64-bit Zobrist hash).
+        \item \textit{End of Game \& Scoring:} The game ends after two consecutive passes. Score is calculated as surrounded empty intersections + captured stones + 6.5 Komi for White.
+    \end{itemize}
+    \item \textbf{Save / Load System:}
+    \begin{itemize}
+        \item Supports multi-step Undo and Redo using \texttt{move\_list} and \texttt{undo\_list} (in PvE mode, Undo reverts both the AI move and the player's move).
+        \item Three JSON save slots (\texttt{saves/slot\_1.json} to \texttt{slot\_3.json}) with an overwrite confirmation dialog.
+        \item User settings are saved automatically to \texttt{saves/config.json}.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Non-Functional Requirements}
+\begin{itemize}
+    \item \textbf{Cross-platform:} Compiles on both Windows and Linux with standard C++17 and Raylib.
+    \item \textbf{Easy asset customization:} Uses \texttt{std::filesystem} to load custom images and audio files from \texttt{assets/} at startup.
+    \item \textbf{Performance:} Runs at 60 FPS with 4x MSAA anti-aliasing, and limits Hard AI search time to 800ms per move so the interface stays responsive.
+\end{itemize}
+
+% =============================================================================
+% 3. IMPLEMENTATION DETAILS
+% =============================================================================
+\section{Implementation Details}
+
+\subsection{File Structure}
+\begin{lstlisting}
+cs160-go-game/
+|-- include/
+|   |-- audio.h
+|   |-- board.h
+|   |-- cpu.h
+|   |-- helper.h
+|   |-- raylib.h
+|   |-- rule.h
+|   |-- score.h
+|   |-- ui.h
+|   `-- zobrist_hash.h
+|-- src/
+|   |-- main.cpp
+|   |-- audio.cpp
+|   |-- board.cpp
+|   |-- cpu.cpp
+|   |-- rule.cpp
+|   |-- score.cpp
+|   |-- ui.cpp
+|   `-- zobrist_hash.cpp
+|-- lib/
+|   |-- json.hpp
+|   `-- libraylib.a
+|-- assets/
+|   |-- boards/
+|   |-- fonts/
+|   |-- images/
+|   |-- sfx/
+|   |-- soundtrack/
+|   |-- stones/
+|   `-- themes/
+|-- saves/
+|-- docs/
+|-- Makefile
+`-- README.md
+\end{lstlisting}
+
+\subsection{Libraries Used}
+\begin{itemize}
+    \item \textbf{Raylib (\texttt{include/raylib.h}, \texttt{lib/libraylib.a}):} Used for creating the window, drawing 2D shapes and textures, rendering custom fonts, reading mouse input, and playing audio.
+    \item \textbf{nlohmann/json (\texttt{lib/json.hpp}):} Single-header JSON library used to save and load match data (\texttt{Board}, \texttt{Move}, \texttt{ZobristHash}) and user settings (\texttt{saves/config.json}).
+\end{itemize}
+
+\subsection{Summary of Source Files}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|p{10.5cm}|}
+\hline
+\textbf{File} & \textbf{Description} \\
+\hline
+\texttt{helper.h} & Defines constants (\texttt{BOARD\_SIZE = 19}, \texttt{KOMI = 6.5}, screen offsets) and enums (\texttt{StoneType}, \texttt{GamePhase}, \texttt{GameMode}, \texttt{Difficulty}, \texttt{SFX}). \\
+\hline
+\texttt{main.cpp} & Initializes the 1280x960 window and audio, updates player timers, manages the \texttt{GamePhase} loop, and triggers AI moves after a 1.5s delay. \\
+\hline
+\texttt{zobrist\_hash.*} & Generates random 64-bit keys for each board position and updates the board hash using XOR in $O(1)$ time. \\
+\hline
+\texttt{board.*} & Defines \texttt{Move} and \texttt{Board}; manages the 2D grid, turns, passes, timers, Undo/Redo stacks, and JSON save/load. \\
+\hline
+\texttt{rule.*} & Uses BFS to find captured stone groups (\texttt{get\_captured\_stones}), validates moves (\texttt{add\_move}), and finds Ko positions (\texttt{check\_ko\_rule}). \\
+\hline
+\texttt{score.*} & Runs flood-fill BFS over empty regions to calculate Black and White territory scores (\texttt{scoring}). \\
+\hline
+\texttt{cpu.*} & Implements the AI opponent (\texttt{easy\_play}, \texttt{medium\_play}, \texttt{hard\_play}) using move ordering, board evaluation, and Alpha-Beta pruning. \\
+\hline
+\texttt{ui.*} & Handles all screen drawing, procedural fallback textures, custom asset scanning, scrollable Settings picker, and mouse clicks. \\
+\hline
+\texttt{audio.*} & Manages sound effects, background music streaming, volume control, and switching tracks/click sounds. \\
+\hline
+\end{tabular}
+\end{center}
+
+% =============================================================================
+% 4. DESIGN DOCUMENT
+% =============================================================================
+\section{Design Document}
+
+\subsection{Architecture Overview}
+We designed the project so that the game logic is completely separate from the graphics code. None of the logic files (\texttt{board.*}, \texttt{zobrist\_hash.*}, \texttt{rule.*}, \texttt{score.*}, \texttt{cpu.*}) include \texttt{raylib.h}. This makes it easy for the AI in \texttt{cpu.cpp} to test and undo hundreds of moves directly on the \texttt{Board} object in memory without affecting the screen.
+
+The dependency order between modules is:
+\[
+\texttt{main.cpp} \rightarrow \{\texttt{UI}, \texttt{Audio}, \texttt{CPU}\} \rightarrow \{\texttt{Rule}, \texttt{Score}\} \rightarrow \texttt{Board} \rightarrow \texttt{ZobristHash}
+\]
+
+\subsection{Class and Module Diagram}
+\begin{center}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, draw=black, thick, fill=white, inner sep=5pt, align=left, font=\ttfamily\scriptsize},
+  arrow/.style={-{Stealth[length=5pt]}, thick}
+]
+  \node[box] (ui) at (0,0) {
+    \textbf{UI (ui.h / ui.cpp)}\\\hline
+    - black\_stone\_tex, white\_stone\_tex\\
+    - wood\_board\_tex, trophy\_tex\\
+    - theme/board/stone\_options\\
+    - capture\_notify\_until: double\\
+    + master/music/sound\_volume: int\\\hline
+    + UI() / + unload()\\
+    + scan\_custom\_assets()\\
+    + apply\_selected\_assets()\\
+    + draw(board, interactive)\\
+    + draw\_starting() / draw\_config()\\
+    + draw\_mode() / draw\_difficulty()\\
+    + draw\_choosing\_board\_size(board)\\
+    + draw\_saving() / draw\_loading()\\
+    + draw\_ending(board)\\
+    + screen\_to\_grid(mouse, bd, r, c)\\
+    + handle\_option\_click(...)\\
+    + save\_setting() / load\_setting()
+  };
+
+  \node[box, below=0.5cm of ui] (audio) {
+    \textbf{Audio (audio.h / audio.cpp)}\\\hline
+    + init() / + shutdown()\\
+    + play(id: int)\\
+    + change\_music(id: int)\\
+    + change\_click\_sfx(id: int)\\
+    + set\_volume(master, sfx, music)\\
+    + update()
+  };
+
+  \node[box, right=0.8cm of ui.north east, anchor=north west] (board) {
+    \textbf{Board (board.h / board.cpp)}\\\hline
+    - current\_size, turn, pass: int\\
+    - hash\_table: ZobristHash\\
+    - captured: array<int, 2>\\
+    - timer: array<double, 2>\\
+    - move\_list, undo\_list: vector<Move>\\
+    - grid: vector<vector<StoneType>>\\
+    - mode, difficulty\\\hline
+    + Board(size = 19) / + reset(size)\\
+    + in\_board(x, y) / + get\_state(x, y)\\
+    + is\_human\_turn(): bool\\
+    + place\_stone(row, col): bool\\
+    + play\_move(Move) / + pass\_turn()\\
+    + undo\_move(by\_player) / + redo\_move()\\
+    + update\_cell(x, y, prev, next)\\
+    + update\_timer(seconds: double)\\
+    + check\_existed\_state(): bool\\
+    + save\_game(path) / + load\_game(path)
+  };
+
+  \node[box, below=0.45cm of board] (move) {
+    \textbf{Move (board.h)}\\\hline
+    + pos\_x, pos\_y, current\_pass: int\\
+    + stone\_type: StoneType\\
+    + hash\_value: unsigned long long\\
+    + captured\_stones: vector<pair>
+  };
+
+  \node[box, below=0.45cm of move] (zob) {
+    \textbf{ZobristHash (zobrist\_hash.h)}\\\hline
+    + key[19][19][2]: unsigned long long\\
+    + current\_hash: unsigned long long\\\hline
+    + ZobristHash()\\
+    + update\_hash(x, y, stone\_type)
+  };
+
+  \node[box, right=0.8cm of board.north east, anchor=north west] (rule) {
+    \textbf{Rule \& Score Modules}\\\hline
+    {[rule.h / rule.cpp]}\\
+    + get\_captured\_stones(bd, x, y)\\
+    + add\_move(bd, new\_move): int\\
+    + check\_ko\_rule(bd): pair<int,int>\\\hline
+    {[score.h / score.cpp]}\\
+    + scoring(bd): pair<double,double>
+  };
+
+  \node[box, below=0.5cm of rule] (cpu) {
+    \textbf{CPU / AI (cpu.h / cpu.cpp)}\\\hline
+    + cpu\_play(board): Move\\
+    + easy\_play(board): Move\\
+    + medium\_play(board): Move\\
+    + hard\_play(board): Move\\\hline
+    - get\_group\_info() / is\_own\_eye()\\
+    - score\_move\_quick(...)\\
+    - get\_candidate\_moves(...)\\
+    - evaluate\_board(board, ai\_stone)\\
+    - is\_endgame() / should\_pass...()\\
+    - minimax(...)\\
+    - minimax\_alpha\_beta(...)
+  };
+
+  \draw[arrow, dashed] (ui.east |- board.160) -- (board.160);
+  \draw[arrow, dashed] (ui.south) -- (audio.north);
+  \draw[arrow, dashed] (rule.west) -- (board.east |- rule.west);
+  \draw[arrow, dashed] (cpu.west |- board.330) -- (board.330);
+  \draw[arrow, dashed] (cpu.north) -- (rule.south);
+  \draw[arrow] (board.south) -- (move.north);
+  \draw[arrow] (board.south west) ++(0.3,0) |- (zob.west);
+\end{tikzpicture}%
+}
+\end{center}
+
+% =============================================================================
+% 5. DETAILED MODULE EXPLANATIONS
+% =============================================================================
+\section{Detailed Module Explanations}
+
+\subsection{UI and Audio Modules (\texttt{ui.h/cpp}, \texttt{audio.h/cpp})}
+\begin{itemize}
+    \item \textbf{Data Structures in \texttt{ui.h}:}
+    \begin{itemize}
+        \item \texttt{OptionButton}: Stores a \texttt{Rectangle} and button label text.
+        \item \texttt{ThemeOption}: Holds optional textures (\texttt{bg\_tex}, \texttt{btn\_normal\_tex}, \texttt{btn\_hover\_tex}, \texttt{btn\_active\_tex}) and color settings loaded from \texttt{colors.json} so both bright and dark themes have readable text and grid lines.
+        \item \texttt{BoardOption} and \texttt{StoneOption}: Store board surface textures and pairs of Black/White stone textures.
+    \end{itemize}
+    \item \textbf{Procedural Default Textures \& Asset Scanning:} At startup, \texttt{create\_hd\_stone\_texture()} and \texttt{create\_hd\_wood\_texture()} generate fallback 3D stone textures (\texttt{512x512}) and wood grain textures (\texttt{1024x1024}) in memory. \texttt{load\_texture\_hd()} generates mipmaps and sets \texttt{TEXTURE\_FILTER\_TRILINEAR} so stones look smooth at any board size. Then \texttt{scan\_custom\_assets()} scans \texttt{assets/themes/}, \texttt{assets/boards/}, and \texttt{assets/stones/} for custom folders and PNG files.
+    \item \textbf{Board Rendering \& Input Mapping:}
+    \begin{itemize}
+        \item \texttt{UI::screen\_to\_grid()} converts mouse pixel coordinates into board row and column indices using \texttt{(mouse\_pos - start + cell\_size / 2.0f) / cell\_size}.
+        \item \texttt{UI::draw()} draws the active theme background, player timer cards, board grid, star points (\textit{Hoshi}), stones with drop shadows, a semi-transparent ghost stone when hovering over a valid intersection, a red square on any Ko-restricted cell, and a 2-second toast banner (\texttt{GetTime() < capture\_notify\_until}) when stones are captured.
+        \item \texttt{UI::draw\_config()} draws the Settings menu with volume controls, \texttt{< / >} selectors for Music Track and Button Click SFX, and a scrollable customization list clipped with \texttt{BeginScissorMode} / \texttt{EndScissorMode} alongside a live preview box.
+    \end{itemize}
+    \item \textbf{Audio Namespace:} \texttt{Audio::init()} initializes the audio device, loads main sound effects (\texttt{STONE}, \texttt{CLICK}, \texttt{POSITIVE}, \texttt{NEGATIVE}, \texttt{END}, \texttt{CAPTURE}), and scans \texttt{assets/soundtrack/} and \texttt{assets/sfx/click/}. \texttt{change\_music()} and \texttt{change\_click\_sfx()} unload the previous sound and load the newly selected file at runtime.
+\end{itemize}
+
+\subsection{Game Rules, Zobrist Hashing, and Scoring (\texttt{rule.*}, \texttt{zobrist\_hash.*}, \texttt{score.*})}
+\begin{itemize}
+    \item \textbf{Zobrist Hashing:} \texttt{ZobristHash} uses a fixed-seed 64-bit random generator (\texttt{std::mt19937\_64 rng(1'000'005'277)}) to fill \texttt{key[19][19][2]}. Whenever a stone is placed or removed in \texttt{Board::update\_cell()}, the current hash is updated in $O(1)$ time with XOR:
+    \[
+        H_{\text{new}} = H_{\text{old}} \oplus \texttt{key}[x][y][\text{color}]
+    \]
+    \item \textbf{Liberty Counting \& Captures (\texttt{get\_captured\_stones}):} When a stone is placed at \texttt{(start\_x, start\_y)}, we check that cell and its 4 orthogonal neighbors. For each unvisited group of stones, we run BFS using \texttt{std::queue} to find all connected stones of the same color. If any stone in the group touches an \texttt{EMPTY} cell, the group is alive (\texttt{alive = true}). Otherwise, it has 0 liberties and is added to the captured list.
+    \item \textbf{Move Validation (\texttt{add\_move}):}
+    \begin{enumerate}
+        \item Returns \texttt{1} (invalid) if the position is out of bounds or already occupied.
+        \item Temporarily places the stone and calls \texttt{get\_captured\_stones()}.
+        \item \textit{Suicide Check:} If the player's own group has 0 liberties \textit{and} 0 opponent stones were captured, the move is illegal suicide. The function undoes the move via \texttt{undo\_move(false)} and returns \texttt{1}. (If opponent stones are captured, capturing happens first and creates liberties, so the move is legal).
+        \item \textit{Ko Check:} Removes captured opponent stones, updates the Zobrist hash, and calls \texttt{check\_existed\_state()} to compare the new hash with \texttt{move\_list[size - 3].hash\_value}. If they match, it undoes the move and returns \texttt{2} (Ko violation). Otherwise, it returns \texttt{0} (legal move).
+    \end{enumerate}
+    \item \textbf{Territory Scoring (\texttt{scoring}):} Initializes Black's score to \texttt{captured[1]} and White's score to \texttt{KOMI + captured[0]} (where \texttt{KOMI = 6.5}). Then it runs flood-fill BFS on every unvisited empty region. If an empty region only touches Black stones, its size is added to Black's score; if it only touches White stones, its size is added to White's score.
+\end{itemize}
+
+\subsection{Board State and Save/Load (\texttt{board.h/cpp})}
+\begin{itemize}
+    \item \textbf{Struct \texttt{Move}:} Stores \texttt{pos\_x}, \texttt{pos\_y} (\texttt{(-1, -1)} for a Pass move), \texttt{stone\_type}, previous \texttt{current\_pass}, \texttt{hash\_value}, and a vector \texttt{captured\_stones} containing the coordinates of all stones captured by that move.
+    \item \textbf{Incremental Undo and Redo:} Because each \texttt{Move} remembers the exact coordinates of captured stones, \texttt{undo\_move(bool by\_player)} can restore the previous board state in $O(k)$ time without saving a full copy of the grid every turn. When called by the player (\texttt{by\_player == true}), the undone move is pushed onto \texttt{undo\_list} so \texttt{redo\_move()} can replay it. When called by the AI search (\texttt{by\_player == false}), \texttt{undo\_list} is not modified.
+    \item \textbf{JSON Serialization:} \texttt{save\_game()} and \texttt{load\_game()} use \texttt{nlohmann::json} (\texttt{to\_json} and \texttt{from\_json}) to save and restore all board fields, timers, captures, hash keys, and move history stacks to \texttt{saves/slot\_1..3.json}.
+\end{itemize}
+
+\subsection{AI Module (\texttt{cpu.h/cpp})}
+Because a \texttt{19x19} Go board has up to 361 legal moves, searching every intersection with Minimax is too slow. We used the following techniques in \texttt{src/cpu.cpp}:
+\begin{itemize}
+    \item \textbf{Protecting Own Eyes (\texttt{is\_own\_eye}):} Checks if an empty point is surrounded orthogonally by friendly stones with $>1$ liberty and at most 1 non-friendly diagonal neighbor, so the AI does not fill its own eyes.
+    \item \textbf{Candidate Filtering (\texttt{has\_stone\_nearby}):} Only considers empty points within a distance of 2 from existing stones (plus 3-3 and 4-4 corner points), which greatly reduces the number of moves to check.
+    \item \textbf{Quick Move Ordering (\texttt{score\_move\_quick}):} Simulates each candidate move and gives bonuses for capturing stones (\texttt{+60.0} per stone), saving friendly groups in Atari (\texttt{+35.0}), putting enemy groups into Atari (\texttt{+22.0}), and playing on the 3rd/4th line (\texttt{+2.5}), while penalizing self-atari (\texttt{-45.0}) and 1st-line edge moves (\texttt{-3.0}). Only the top $K$ candidates are searched.
+    \item \textbf{Board Evaluation (\texttt{evaluate\_board}):} Combines the real territory score difference from \texttt{scoring()} (weighted by \texttt{14.0}), captured stone difference (weighted by \texttt{25.0}), and group liberty health (penalizing groups in Atari by \texttt{-28.0 * size}).
+    \item \textbf{Three Difficulty Levels \& Endgame Passing:}
+    \begin{itemize}
+        \item \textit{Easy (\texttt{easy\_play}):} Picks randomly among legal non-eye moves that leave more than 1 liberty.
+        \item \textit{Medium (\texttt{medium\_play}):} Searches the top 8 candidates using 2-ply Minimax and adds random noise in \texttt{[-8.0, 8.0]} so it plays at a casual level.
+        \item \textit{Hard (\texttt{hard\_play}):} Searches the top 10 root candidates using 4-ply Alpha-Beta pruning (\texttt{depth = 3}) with an \texttt{800ms} time limit (\texttt{std::chrono::steady\_clock}).
+        \item \textit{Smart Passing:} If the human player passes while the AI is ahead in real territory score (\texttt{should\_pass\_on\_opponent\_pass}), the AI passes immediately to end the game. Otherwise, the AI only considers passing proactively in the endgame (\texttt{is\_endgame}: when $\ge 65\%$ of the board is occupied) and compares its best move against passing after the opponent's reply.
+    \end{itemize}
+\end{itemize}
+
+% =============================================================================
+% 6. GAME DEVELOPMENT TUTORIAL
+% =============================================================================
+\section{Game Development Tutorial (C++17 \& Raylib)}
+
+This section is a short step-by-step guide on setting up a basic cross-platform 2D C++17 game using Raylib and a \texttt{Makefile}.
+
+\subsection{Step 1: Folder Layout and Makefile}
+Create a project folder with \texttt{include/}, \texttt{src/}, \texttt{lib/}, and \texttt{assets/}. Place \texttt{raylib.h} in \texttt{include/} and \texttt{libraylib.a} in \texttt{lib/}, then create the following \texttt{Makefile}:
+\begin{lstlisting}
+CXX ?= g++
+SRC = src/main.cpp src/app.cpp
+CXXFLAGS = -Iinclude -std=c++17
+
+ifeq ($(OS),Windows_NT)
+default: windows
+else
+default: linux
+endif
+
+windows:
+	$(CXX) $(SRC) -o Game.exe $(CXXFLAGS) -Llib -lraylib -lopengl32 -lgdi32 -lwinmm
+
+linux:
+	$(CXX) $(SRC) -o Game $(CXXFLAGS) $$(pkg-config --cflags --libs raylib)
+\end{lstlisting}
+
+\subsection{Step 2: Starter Window Code (\texttt{app.h}, \texttt{app.cpp}, \texttt{main.cpp})}
+\begin{lstlisting}
+// include/app.h
+#pragma once
+#include <raylib.h>
+
+class App {
+private:
+    Font font{};
+public:
+    App(int width, int height, const char* title);
+    ~App();
+    void run();
+};
+
+// src/app.cpp
+#include "../include/app.h"
+
+App::App(int width, int height, const char* title) {
+    SetConfigFlags(FLAG_MSAA_4X_HINT);
+    InitWindow(width, height, title);
+    SetTargetFPS(60);
+    font = LoadFontEx("assets/font.ttf", 32, nullptr, 0);
+}
+
+App::~App() {
+    if (font.texture.id != 0) UnloadFont(font);
+    CloseWindow();
+}
+
+void App::run() {
+    while (!WindowShouldClose()) {
+        Vector2 mouse = GetMousePosition();
+        BeginDrawing();
+        ClearBackground({ 25, 30, 40, 255 });
+        DrawCircleV(mouse, 20.0f, GOLD);
+        DrawTextEx(font, TextFormat("FPS: %i", GetFPS()), { 16.0f, 16.0f }, 24.0f, 1.0f, RAYWHITE);
+        EndDrawing();
+    }
+}
+
+// src/main.cpp
+#include "../include/app.h"
+
+int main() {
+    App game(800, 600, "Raylib Starter");
+    game.run();
+    return 0;
+}
+\end{lstlisting}
+
+\subsection{Step 3: Compiling and Running}
+Run \texttt{make} in the terminal at the project root folder, then run \texttt{.\textbackslash Game.exe} on Windows or \texttt{./Game} on Linux. Always make sure textures, fonts, and audio streams are unloaded before calling \texttt{CloseWindow()}.
+
+% =============================================================================
+% 7. TASK DISTRIBUTION AND RESPONSIBILITIES
+% =============================================================================
+\section{Task Distribution and Responsibilities}
+
+\begin{itemize}
+    \item \textbf{Course:} CS160 -- Introduction to Computer Science
+    \item \textbf{GitHub Repository:} \url{https://github.com/shidou26/cs160-go-game}
+    \item \textbf{Collaboration Tools:} Git, GitHub, Visual Studio Code
+\end{itemize}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{4.3cm}|p{11.2cm}|}
+\hline
+\textbf{Student} & \textbf{Assigned Tasks and Contributions} \\
+\hline
+\textbf{\vn{Đoàn Nhật Anh}}\newline
+ID: 26125002\newline
+GitHub: \texttt{MarioNathanPro} &
+\begin{itemize}[leftmargin=14pt, topsep=2pt, itemsep=2pt]
+    \item Designed and implemented the Graphical User Interface (\texttt{include/ui.h}, \texttt{src/ui.cpp}), dynamic board sizing (\texttt{9x9}, \texttt{13x13}, \texttt{19x19}), procedural 3D stones and wood textures, hover ghost-stone preview, and capture notification toast.
+    \item Implemented the Game Mode, Difficulty, and scrollable Settings menu with live previews, and integrated custom \texttt{.png} themes, boards, stones, and button click sound effects.
+    \item Maintained project logs, playtesting, and report documentation.
+\end{itemize} \\
+\hline
+\textbf{\vn{Lê Hồng Anh}}\newline
+ID: 26125003\newline
+GitHub: \texttt{shidou26} &
+\begin{itemize}[leftmargin=14pt, topsep=2pt, itemsep=2pt]
+    \item Implemented the core Go engine and rules (\texttt{board.h/cpp}, \texttt{rule.h/cpp}, \texttt{zobrist\_hash.h/cpp}, \texttt{score.h/cpp}): BFS capture detection, suicide check, Zobrist Ko detection, pass/gameover flow, timers, and Undo/Redo stacks.
+    \item Implemented the 3-slot JSON Save/Load system (\texttt{saves/slot\_1..3.json}) and settings autosave (\texttt{saves/config.json}).
+    \item Developed the AI search module (\texttt{cpu.h/cpp}), Audio module (\texttt{audio.h/cpp}), cross-platform \texttt{Makefile}, testing, and report documentation.
+\end{itemize} \\
+\hline
+\end{tabular}
+\end{center}
+
+% =============================================================================
+% 8. TESTING AND FUTURE IMPROVEMENTS
+% =============================================================================
+\section{Testing and Future Improvements}
+
+\subsection{Test Plan and Test Cases}
+We organized our test plan into 23 feature groups totaling \textbf{212 test cases} (covering Simple, Core, and Advanced requirements). All 172 core/advanced logic cases were executed automatically via \texttt{tests/logic\_tests.cpp} (172/172 passed), and all 40 UI, audio, and persistence cases were verified manually on the running application (\textbf{212/212 Pass}).
+
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{longtable}{|p{1.5cm}|p{5.8cm}|p{6.0cm}|p{1.3cm}|}
+\hline
+\textbf{ID} & \textbf{Test Case / Steps} & \textbf{Expected Result} & \textbf{Result} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Case / Steps} & \textbf{Expected Result} & \textbf{Result} \\
+\hline
+\endhead
+\hline
+\endfoot
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Simple] Board initialization and size selection (9x9, 13x13, 19x19) (8 cases)}} \\
+\hline
+\texttt{S1-01} & Create Board() with default constructor & Size is 19 & Pass \\
+\hline
+\texttt{S1-02} & reset(9) & Size 9, all 81 cells empty & Pass \\
+\hline
+\texttt{S1-03} & reset(13) & Size 13, all 169 cells empty & Pass \\
+\hline
+\texttt{S1-04} & reset(19) & Size 19, all 361 cells empty & Pass \\
+\hline
+\texttt{S1-05} & in\_board on 9x9: (8,8) and (9,9) & (8,8) inside, (9,9) outside & Pass \\
+\hline
+\texttt{S1-06} & in\_board on 19x19: (-1,0) and (18,18) & (-1,0) outside, (18,18) inside & Pass \\
+\hline
+\texttt{S1-07} & New 13x13 board state & Turn = Black, pass = 0, captures = 0, timers = 0 & Pass \\
+\hline
+\texttt{S1-08} & Play stones on 19x19, then reset(9) & Board is 9x9, empty, no undo history & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Simple] Game setup and navigation (PvP/PvE, difficulty, menus) (8 cases)}} \\
+\hline
+\texttt{S2-01} & set\_mode(PVP), check is\_human\_turn on both turns & Both Black and White are human & Pass \\
+\hline
+\texttt{S2-02} & set\_mode(PVE), check is\_human\_turn on both turns & Black is human, White is AI & Pass \\
+\hline
+\texttt{S2-03} & set\_difficulty EASY, MEDIUM, HARD & get\_difficulty returns the selected level & Pass \\
+\hline
+\texttt{S2-04} & PvE + Hard, then reset the board & Mode and difficulty are kept & Pass \\
+\hline
+\texttt{S2-05} & Click New Game on Start menu & Opens Board Size selection screen (9x9, 13x13, 19x19) & Pass \\
+\hline
+\texttt{S2-06} & Select board size then click Play against Friend & Starts a PvP match on the PLAYING screen & Pass \\
+\hline
+\texttt{S2-07} & Select board size, click Play against Seol, then pick Hard & Opens Difficulty menu then starts a PvE Hard match & Pass \\
+\hline
+\texttt{S2-08} & Click Settings then Ok, and click Back from PLAYING & Returns to previous screen; Back returns to Start menu & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Simple] Player turn switching (8 cases)}} \\
+\hline
+\texttt{S3a-01} & Start a new game & Black (turn 1) moves first & Pass \\
+\hline
+\texttt{S3a-02} & Black plays a legal move & Turn changes to White & Pass \\
+\hline
+\texttt{S3a-03} & Black then White play legal moves & Turn changes back to Black & Pass \\
+\hline
+\texttt{S3a-04} & White tries to play on an occupied point & Move rejected, still White's turn & Pass \\
+\hline
+\texttt{S3a-05} & Play outside the board (9,0) on 9x9 & Move rejected, turn unchanged & Pass \\
+\hline
+\texttt{S3a-06} & Black tries a suicide move & Move rejected, still Black's turn & Pass \\
+\hline
+\texttt{S3a-07} & Black presses Pass & Turn changes to White & Pass \\
+\hline
+\texttt{S3a-08} & Play 10 legal moves in a row & Stone colors alternate Black/White & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Simple] Restarting the game (8 cases)}} \\
+\hline
+\texttt{S3b-01} & Play several moves, then Reset & All points are empty & Pass \\
+\hline
+\texttt{S3b-02} & Reset while it is White's turn & Turn goes back to Black & Pass \\
+\hline
+\texttt{S3b-03} & Reset after some captures & Both capture counters are 0 & Pass \\
+\hline
+\texttt{S3b-04} & Reset after timers were running & Both timers are 0 & Pass \\
+\hline
+\texttt{S3b-05} & Reset after one Pass & Pass counter is 0 & Pass \\
+\hline
+\texttt{S3b-06} & Reset, then press Undo and Redo & Nothing happens, board stays empty & Pass \\
+\hline
+\texttt{S3b-07} & Reset on a 13x13 game & Board size stays 13x13 & Pass \\
+\hline
+\texttt{S3b-08} & Finish a game (Game Over) and click Back to Start & Board resets to empty and returns to Start menu & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Simple] Game information display (turn, captures, notifications) (8 cases)}} \\
+\hline
+\texttt{S4a-01} & Read get\_turn after 3 moves & Returns White (2) & Pass \\
+\hline
+\texttt{S4a-02} & Black captures 1 White stone & Black's capture count = 1 & Pass \\
+\hline
+\texttt{S4a-03} & White captures 2 Black stones & White's capture count = 2 & Pass \\
+\hline
+\texttt{S4a-04} & Observe sidebar turn header on Black and White turns & Displays active player turn accurately after each move & Pass \\
+\hline
+\texttt{S4a-05} & Hover mouse over a valid empty intersection on human turn & Shows semi-transparent ghost stone preview & Pass \\
+\hline
+\texttt{S4a-06} & Capture an opponent stone during a match & Shows capture notification banner for \textasciitilde{}2 seconds & Pass \\
+\hline
+\texttt{S4a-07} & Create a Ko situation and look at the forbidden point & Displays a red square indicator on the Ko point & Pass \\
+\hline
+\texttt{S4a-08} & Capture stones and check both player cards & Captured counter updates live on the sidebar & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Simple] Player timers (8 cases)}} \\
+\hline
+\texttt{S4b-01} & update\_timer(1.5) on Black's turn & Black = 1.5s, White = 0s & Pass \\
+\hline
+\texttt{S4b-02} & Black moves, then update\_timer(2.0) & White = 2.0s, Black unchanged & Pass \\
+\hline
+\texttt{S4b-03} & Call update\_timer(0.5) ten times on Black & Black timer = 5.0s & Pass \\
+\hline
+\texttt{S4b-04} & Timers running, then reset & Both timers back to 0 & Pass \\
+\hline
+\texttt{S4b-05} & Save game with timers 10s / 20s, then load & Timers restored to 10s / 20s & Pass \\
+\hline
+\texttt{S4b-06} & Wait 5 seconds on Black's turn in PLAYING phase & Black's MM:SS timer increases while White's stays paused & Pass \\
+\hline
+\texttt{S4b-07} & Open Settings or Save screen during a match & Both timers pause while outside PLAYING phase & Pass \\
+\hline
+\texttt{S4b-08} & Wait for AI turn in PvE mode & White's timer runs during AI turn and stops after AI moves & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Simple] Audio controls (volume, mute, music and sound selection) (8 cases)}} \\
+\hline
+\texttt{S5-01} & Click Master Volume - and + in Settings & Master volume changes in 10\% steps (0\% to 100\%) & Pass \\
+\hline
+\texttt{S5-02} & Click Master Mute toggle & Mutes all game audio and shows Muted label; click again unmutes & Pass \\
+\hline
+\texttt{S5-03} & Click Music Volume - / + and Music Mute & Adjusts or mutes background music independently of SFX & Pass \\
+\hline
+\texttt{S5-04} & Click SFX Volume - / + and SFX Mute & Adjusts or mutes stone/click/capture SFX independently & Pass \\
+\hline
+\texttt{S5-05} & Click < and > on Music Track selector & Switches live background soundtrack and wraps around list & Pass \\
+\hline
+\texttt{S5-06} & Click < and > on Button Click SFX selector & Changes button click sound and plays preview immediately & Pass \\
+\hline
+\texttt{S5-07} & Place a stone on the board & Plays stone placement sound effect (SFX::STONE) & Pass \\
+\hline
+\texttt{S5-08} & Capture an opponent stone on the board & Plays capture sound effect (SFX::CAPTURE, distinct from click) & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Simple] Appearance customization (theme, board, stones) (8 cases)}} \\
+\hline
+\texttt{S6-01} & Open Settings and switch Select tabs (Theme, Board, Stones) & Each tab displays its corresponding scanned asset list & Pass \\
+\hline
+\texttt{S6-02} & Select a dark theme (e.g., Crimson Noir / Retro Pixel) & Background, buttons, and text colors update immediately & Pass \\
+\hline
+\texttt{S6-03} & Select a bright theme (e.g., Sakura Shrine) & Bright background and high-contrast dark text/grid apply & Pass \\
+\hline
+\texttt{S6-04} & Select a custom board surface (e.g., Carved Slate) & Board preview and in-game board texture update & Pass \\
+\hline
+\texttt{S6-05} & Select a custom stone pack (e.g., Sakura Blossom) & Black and White stone sprites update in preview and match & Pass \\
+\hline
+\texttt{S6-06} & Scroll mouse wheel over the Settings picker list & List scrolls smoothly inside clipped box without overflow & Pass \\
+\hline
+\texttt{S6-07} & Select Classic theme, Kaya Wood board, and 3D Glossy stones & Restores built-in procedural default visuals cleanly & Pass \\
+\hline
+\texttt{S6-08} & Change theme/board/stones mid-match from PLAYING $\rightarrow$ Settings & Returns to match with new visuals and board state intact & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Simple] Settings persistence across launches (8 cases)}} \\
+\hline
+\texttt{S7-01} & Change Master/Music/SFX volumes, close and relaunch game & Saved volume percentages are restored from saves/config.json & Pass \\
+\hline
+\texttt{S7-02} & Mute Music or SFX, close and relaunch game & Mute states remain preserved on relaunch & Pass \\
+\hline
+\texttt{S7-03} & Select a different Music Track, close and relaunch game & Selected soundtrack plays automatically on startup & Pass \\
+\hline
+\texttt{S7-04} & Select a different Button Click SFX, close and relaunch game & Selected click sound is active immediately on startup & Pass \\
+\hline
+\texttt{S7-05} & Select a custom Game Theme, close and relaunch game & Selected theme loads automatically on Start menu & Pass \\
+\hline
+\texttt{S7-06} & Select a custom Board and Stone pack, relaunch and start match & Selected board and stones are applied in the match & Pass \\
+\hline
+\texttt{S7-07} & Delete saves/config.json and launch game & Game recreates saves/config.json with default settings & Pass \\
+\hline
+\texttt{S7-08} & Modify a setting and inspect saves/config.json & JSON file updates immediately with all 11 setting keys & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Core] Stone placement (10 cases)}} \\
+\hline
+\texttt{C1-01} & Black places a stone at center (4,4) on 9x9 & Point (4,4) becomes Black & Pass \\
+\hline
+\texttt{C1-02} & Place on an already occupied point & place\_stone returns false & Pass \\
+\hline
+\texttt{C1-03} & Place at (9,0) on 9x9 & Rejected (out of board) & Pass \\
+\hline
+\texttt{C1-04} & Place at (-1,-1) & Rejected (out of board) & Pass \\
+\hline
+\texttt{C1-05} & Place at corner (0,0) & Accepted & Pass \\
+\hline
+\texttt{C1-06} & Place on edge (0,4) & Accepted & Pass \\
+\hline
+\texttt{C1-07} & On 13x13 place (12,12) and (13,13) & (12,12) accepted, (13,13) rejected & Pass \\
+\hline
+\texttt{C1-08} & Black plays, then White plays & Second stone is White & Pass \\
+\hline
+\texttt{C1-09} & Undo, then place a new stone & Redo list is cleared (redo does nothing) & Pass \\
+\hline
+\texttt{C1-10} & Pass once, then place a stone & Pass counter reset to 0 & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Core] Move validation (10 cases)}} \\
+\hline
+\texttt{C2-01} & add\_move on an empty point & Returns 0 (legal) & Pass \\
+\hline
+\texttt{C2-02} & add\_move on an occupied point & Returns 1 (invalid) & Pass \\
+\hline
+\texttt{C2-03} & add\_move at (20,20) & Returns 1 (invalid) & Pass \\
+\hline
+\texttt{C2-04} & Black plays into a point surrounded by 4 White stones & Returns 1 (suicide) & Pass \\
+\hline
+\texttt{C2-05} & Black plays into corner (0,0) surrounded by White & Returns 1 (suicide) & Pass \\
+\hline
+\texttt{C2-06} & Black fills the last liberty of its own 2-stone group & Returns 1 (group suicide) & Pass \\
+\hline
+\texttt{C2-07} & Black plays a point with 0 liberties that captures (Ko shape) & Returns 0 (legal, capture first) & Pass \\
+\hline
+\texttt{C2-08} & White immediately recaptures the Ko & Returns 2 (Ko violation) & Pass \\
+\hline
+\texttt{C2-09} & Try an illegal suicide move & Board is exactly the same as before & Pass \\
+\hline
+\texttt{C2-10} & Recapture the Ko after one exchange elsewhere & Returns 0 (legal) & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Core] Connected stone detection (10 cases)}} \\
+\hline
+\texttt{C3-01} & Surround two adjacent Black stones (4,4),(4,5) & Both stones are captured together & Pass \\
+\hline
+\texttt{C3-02} & Surround (4,4) when another Black stone is diagonal at (5,5) & Only (4,4) is captured (diagonal is not connected) & Pass \\
+\hline
+\texttt{C3-03} & Surround an L-shaped group of 3 Black stones & All 3 captured together & Pass \\
+\hline
+\texttt{C3-04} & Surround a line of 5 Black stones on the top edge & All 5 captured together & Pass \\
+\hline
+\texttt{C3-05} & Surround a 3-stone corner group on 13x13 & All 3 captured together & Pass \\
+\hline
+\texttt{C3-06} & One Black move takes the last liberty of two separate White stones & Both White groups captured (2 stones) & Pass \\
+\hline
+\texttt{C3-07} & Black stone next to a White stone is surrounded & Black captured, White stone is not merged and stays & Pass \\
+\hline
+\texttt{C3-08} & get\_captured\_stones on a group that has liberties & Returns empty lists & Pass \\
+\hline
+\texttt{C3-09} & Surround a 4-stone zigzag group (0,0),(0,1),(1,1),(1,2) & All 4 captured together & Pass \\
+\hline
+\texttt{C3-10} & 3-stone chain where only the end stone touches an empty point & Whole chain stays alive & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Core] Liberty detection and counting (10 cases)}} \\
+\hline
+\texttt{C4-01} & Center stone (4 liberties), White fills 3 of them & Stone is still on the board & Pass \\
+\hline
+\texttt{C4-02} & White fills the 4th liberty of the center stone & Stone is captured & Pass \\
+\hline
+\texttt{C4-03} & Edge stone (0,4) has 3 liberties & Alive after 2 fills, captured after 3 & Pass \\
+\hline
+\texttt{C4-04} & Corner stone (0,0) has 2 liberties & Alive after 1 fill, captured after 2 & Pass \\
+\hline
+\texttt{C4-05} & 2-stone group has 6 liberties & Alive after 5 fills, captured after 6 & Pass \\
+\hline
+\texttt{C4-06} & Corner group with one inside eye at (0,0), all outside liberties filled & Group is alive (eye is a liberty) & Pass \\
+\hline
+\texttt{C4-07} & Stone in atari (1 liberty left) & Not captured until the last liberty is filled & Pass \\
+\hline
+\texttt{C4-08} & Black stone with 0 liberties captures and gains a liberty (Ko shape) & Black stone survives after capturing & Pass \\
+\hline
+\texttt{C4-09} & Bottom edge stone (8,4) on 9x9 has 3 liberties & Captured after (8,3),(8,5),(7,4) are filled & Pass \\
+\hline
+\texttt{C4-10} & Corner stone on 19x19 (18,18) & Captured after (18,17),(17,18) are filled & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Core] Stone capturing (10 cases)}} \\
+\hline
+\texttt{C5-01} & White surrounds a Black stone at the center & Captured point becomes empty & Pass \\
+\hline
+\texttt{C5-02} & Black captures one White stone & Black capture counter = 1 & Pass \\
+\hline
+\texttt{C5-03} & White captures one Black stone & White capture counter = 1 & Pass \\
+\hline
+\texttt{C5-04} & Capture a stone on the edge & Edge stone removed & Pass \\
+\hline
+\texttt{C5-05} & Capture a stone in the corner & Corner stone removed & Pass \\
+\hline
+\texttt{C5-06} & White plays inside the only eye of a 3-stone Black group & 3 stones captured, White counter = 3 & Pass \\
+\hline
+\texttt{C5-07} & After a capture, White plays on the captured point & Move is legal & Pass \\
+\hline
+\texttt{C5-08} & Black captures in the Ko shape & Only the White stone is removed, all Black stones stay & Pass \\
+\hline
+\texttt{C5-09} & Capture in the corner of a 19x19 board (18,18) & Stone removed, counter = 1 & Pass \\
+\hline
+\texttt{C5-10} & Black captures two times in different places & Black capture counter = 2 & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Core] Suicide rule (10 cases)}} \\
+\hline
+\texttt{C6-01} & Black plays into a center point surrounded by White & Rejected & Pass \\
+\hline
+\texttt{C6-02} & Black plays into a corner point surrounded by White & Rejected & Pass \\
+\hline
+\texttt{C6-03} & Black plays into an edge point surrounded by White & Rejected & Pass \\
+\hline
+\texttt{C6-04} & Black fills the last liberty of its own group & Rejected & Pass \\
+\hline
+\texttt{C6-05} & White plays into a point surrounded by Black & Rejected & Pass \\
+\hline
+\texttt{C6-06} & Move with 0 liberties that captures opponent stones & Allowed (not suicide) & Pass \\
+\hline
+\texttt{C6-07} & White plays into the eye of a Black group that has no other liberty & Allowed because it captures & Pass \\
+\hline
+\texttt{C6-08} & After a rejected suicide (check board and turn) & Board and turn are unchanged & Pass \\
+\hline
+\texttt{C6-09} & After a rejected suicide (check capture counters) & Capture counters are unchanged & Pass \\
+\hline
+\texttt{C6-10} & Self-atari move (group left with 1 liberty) & Allowed & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Core] Ko rule (10 cases)}} \\
+\hline
+\texttt{C7-01} & Black takes the Ko for the first time & Allowed & Pass \\
+\hline
+\texttt{C7-02} & White tries to retake the Ko immediately & place\_stone returns false & Pass \\
+\hline
+\texttt{C7-03} & White plays elsewhere, Black answers, White retakes & Retake is allowed & Pass \\
+\hline
+\texttt{C7-04} & check\_ko\_rule right after the Ko capture & Returns the forbidden point (4,1) & Pass \\
+\hline
+\texttt{C7-05} & check\_ko\_rule on a normal board & Returns (-1,-1) & Pass \\
+\hline
+\texttt{C7-06} & Rejected Ko retake & Board, turn and counters unchanged & Pass \\
+\hline
+\texttt{C7-07} & check\_ko\_rule does not change the board & Board identical before and after & Pass \\
+\hline
+\texttt{C7-08} & Ko shape on a 19x19 board (same shape, different size) & Immediate retake rejected & Pass \\
+\hline
+\texttt{C7-09} & After the Ko capture, White plays elsewhere & That move is legal (Ko only blocks one point) & Pass \\
+\hline
+\texttt{C7-10} & Save right after the Ko capture, load it, then retake & Retake still rejected after loading & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Core] Passing and game termination after two consecutive passes (10 cases)}} \\
+\hline
+\texttt{C8-01} & Black presses Pass once & Pass = 1, game continues & Pass \\
+\hline
+\texttt{C8-02} & Black passes, then White passes & Pass = 2 (game over) & Pass \\
+\hline
+\texttt{C8-03} & Black passes, White places a stone & Pass counter reset to 0 & Pass \\
+\hline
+\texttt{C8-04} & Pass, stone, Pass & Pass = 1 (not two in a row, game continues) & Pass \\
+\hline
+\texttt{C8-05} & Black passes & It becomes White's turn & Pass \\
+\hline
+\texttt{C8-06} & Pass, then Undo & Pass counter back to 0, Black's turn again & Pass \\
+\hline
+\texttt{C8-07} & Pass with stones on the board & Stones and captures unchanged & Pass \\
+\hline
+\texttt{C8-08} & PvE: human passes, AI (White, Easy) is ahead by Komi & AI also passes, pass = 2 & Pass \\
+\hline
+\texttt{C8-09} & Save a finished game (pass = 2), then load & Loaded pass = 2 (game opens as finished) & Pass \\
+\hline
+\texttt{C8-10} & Pass twice consecutively in UI during PLAYING phase & Transitions to GAMEOVER screen, plays end SFX, shows winner & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Advanced] Undo (10 cases)}} \\
+\hline
+\texttt{A1-01} & Black plays (4,4), then Undo & Stone removed, Black's turn again & Pass \\
+\hline
+\texttt{A1-02} & Undo on a new board (no moves) & Nothing happens, no crash & Pass \\
+\hline
+\texttt{A1-03} & Undo a capturing move (check board stones) & Captured stone comes back & Pass \\
+\hline
+\texttt{A1-04} & Undo a capturing move (check capture counter) & Capture counter goes back to 0 & Pass \\
+\hline
+\texttt{A1-05} & Undo a Pass & Pass counter and turn restored & Pass \\
+\hline
+\texttt{A1-06} & Play 5 moves, Undo 5 times & Board empty, Black's turn & Pass \\
+\hline
+\texttt{A1-07} & PvE: human and AI moved, press Undo (undo 2 moves) & Both stones removed, human's turn & Pass \\
+\hline
+\texttt{A1-08} & Undo, then play a different move & Redo is no longer possible & Pass \\
+\hline
+\texttt{A1-09} & Undo the Ko capture, then take it again & Taking the Ko again is legal & Pass \\
+\hline
+\texttt{A1-10} & Internal undo (by\_player = false, used by AI search) & Turn is not changed, nothing to redo & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Advanced] Redo (10 cases)}} \\
+\hline
+\texttt{A2-01} & Play, Undo, then Redo (check stone restored) & Stone is back & Pass \\
+\hline
+\texttt{A2-02} & Play, Undo, then Redo (check active turn) & Turn is White again & Pass \\
+\hline
+\texttt{A2-03} & Undo then Redo a capturing move & Stone captured again, counter = 1 & Pass \\
+\hline
+\texttt{A2-04} & Redo without any Undo & Nothing happens & Pass \\
+\hline
+\texttt{A2-05} & Play 6 moves, Undo 6, Redo 6 & Board identical to before the undos & Pass \\
+\hline
+\texttt{A2-06} & Pass, Undo, Redo & Pass counter = 1 again & Pass \\
+\hline
+\texttt{A2-07} & Undo, play a new move, then Redo & Old move is not restored & Pass \\
+\hline
+\texttt{A2-08} & PvE: Undo (2 moves), then Redo (2 moves) & Both stones restored, human's turn & Pass \\
+\hline
+\texttt{A2-09} & Pass, stone, Undo stone, Redo stone & Pass counter is 0 after redoing the stone & Pass \\
+\hline
+\texttt{A2-10} & Undo, Reset, then Redo & Nothing happens (history cleared) & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Advanced] AI opponent (Easy, Medium, Hard) (10 cases)}} \\
+\hline
+\texttt{A3-01} & Easy AI (White) on a 9x9 board after Black's first move & Returns a legal point inside the board & Pass \\
+\hline
+\texttt{A3-02} & Medium AI (White) on 9x9 after Black's first move & Returns a legal point & Pass \\
+\hline
+\texttt{A3-03} & Hard AI (White) on 9x9 after Black's first move & Returns a legal point & Pass \\
+\hline
+\texttt{A3-04} & Hard AI on a 19x19 board with 6 stones & Answers in under 1.5 seconds & Pass \\
+\hline
+\texttt{A3-05} & Easy AI (White) has a real eye at (0,0); run it 30 times & Never fills its own eye & Pass \\
+\hline
+\texttt{A3-06} & Black stone in atari, Medium AI (White) to move; run 10 times & Medium captures it every time & Pass \\
+\hline
+\texttt{A3-07} & Black stone in atari, Hard AI (White) to move & Hard captures it at (4,5) & Pass \\
+\hline
+\texttt{A3-08} & Early game, human has not passed (Hard AI) & AI plays a stone, does not pass & Pass \\
+\hline
+\texttt{A3-09} & Human passes while AI is ahead (Easy, Medium, Hard) & All three levels pass to end the game & Pass \\
+\hline
+\texttt{A3-10} & cpu\_play returns a normal move & Board, turn and pass are not changed by the AI search & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Advanced] Scoring and winner determination (territory, captures, komi) (10 cases)}} \\
+\hline
+\texttt{A4-01} & Score an empty 9x9 board & Black 0, White 6.5 (Komi) $\rightarrow$ White wins & Pass \\
+\hline
+\texttt{A4-02} & Black wall on column 3, White wall on column 5 & Black 27, White 27 + 6.5 = 33.5 & Pass \\
+\hline
+\texttt{A4-03} & Black captures 1 stone in the corner, rest of board empty & Black = 79 territory + 1 capture = 80 & Pass \\
+\hline
+\texttt{A4-04} & Komi check on an empty 13x13 board & Komi 6.5 is given only to White & Pass \\
+\hline
+\texttt{A4-05} & Empty column 4 touches both colors (A4-02 board) & Neutral point (dame) gives 0 points & Pass \\
+\hline
+\texttt{A4-06} & One empty region touching both Black and White stones & Region is not counted for anyone & Pass \\
+\hline
+\texttt{A4-07} & Black wall on column 5, White wall on column 7 & Black 45 > White 15.5 $\rightarrow$ Black wins & Pass \\
+\hline
+\texttt{A4-08} & Check 3 different boards & Score difference always ends in .5 (no draw) & Pass \\
+\hline
+\texttt{A4-09} & 13x13 board with a Black wall on column 6 & Black = 156 territory & Pass \\
+\hline
+\texttt{A4-10} & White captures 1 stone in the corner, rest of board empty & White = 79 + 1 + 6.5 = 86.5 & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Advanced] Saving games (slots, overwrite, persistence) (10 cases)}} \\
+\hline
+\texttt{A5-01} & Save a game to a new file & save\_game returns true and the file exists & Pass \\
+\hline
+\texttt{A5-02} & Save into a folder that does not exist yet & Folder is created and file is saved & Pass \\
+\hline
+\texttt{A5-03} & Open the saved JSON file & Contains all fields (size, mode, turn, grid, history, timers...) & Pass \\
+\hline
+\texttt{A5-04} & Save state A, then overwrite the same file with state B & Loading gives state B & Pass \\
+\hline
+\texttt{A5-05} & Save a game in the middle with captures & Capture counters are written in the file & Pass \\
+\hline
+\texttt{A5-06} & Save a PvE Hard game & Mode and difficulty are written in the file & Pass \\
+\hline
+\texttt{A5-07} & Save after an Undo & Redo list is also saved (redo works after loading) & Pass \\
+\hline
+\texttt{A5-08} & Save 3 different games to slot\_1, slot\_2, slot\_3 & Each slot keeps its own game & Pass \\
+\hline
+\texttt{A5-09} & Click an already occupied Save Slot and click Cancel & Overwrite prompt closes; existing slot file is not overwritten & Pass \\
+\hline
+\texttt{A5-10} & Click an already occupied Save Slot and click Overwrite & Overwrites slot file, plays positive SFX, returns to PLAYING & Pass \\
+\hline
+\multicolumn{4}{|p{\dimexpr 14.6cm + 6\tabcolsep\relax}|}{\textbf{[Advanced] Loading games (state restoration, invalid files) (10 cases)}} \\
+\hline
+\texttt{A6-01} & Load a saved game & Stones are in the same places & Pass \\
+\hline
+\texttt{A6-02} & Load a game saved on White's turn with pass = 1 & Turn = White, pass = 1 & Pass \\
+\hline
+\texttt{A6-03} & Load a game with captures & Capture counters restored & Pass \\
+\hline
+\texttt{A6-04} & Load a game with timers & Timers restored & Pass \\
+\hline
+\texttt{A6-05} & Load a 13x13 game into a 19x19 board & Board size becomes 13 & Pass \\
+\hline
+\texttt{A6-06} & Load a PvE Medium game & Mode = PvE, difficulty = Medium & Pass \\
+\hline
+\texttt{A6-07} & Load a game, then press Undo & Last move is undone (history restored) & Pass \\
+\hline
+\texttt{A6-08} & Load a file that does not exist & Returns false, board unchanged & Pass \\
+\hline
+\texttt{A6-09} & Load a corrupted file (not JSON) & Returns false (no crash) & Pass \\
+\hline
+\texttt{A6-10} & Load a JSON file with missing fields (like the UI: load into a copy) & Returns false, current game unchanged & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{Bug Analysis}
+During development and playtesting across \texttt{9x9}, \texttt{13x13}, and \texttt{19x19} boards, we identified and resolved four major software bugs:
+\begin{enumerate}
+    \item \textbf{Suicide vs.\ Capture Priority (\texttt{src/rule.cpp}):}\newline    \textit{Symptom:} Placing a stone into an intersection with 0 immediate liberties was rejected as suicide even when it simultaneously captured an adjacent opponent group.\newline    \textit{Root Cause:} Liberty checking was evaluated before removing captured opponent stones.\newline    \textit{Fix \& Verification:} Updated \texttt{add\_move()} to scan and record opponent captures via \texttt{get\_captured\_stones()} before rejecting self-capture, and verified with \texttt{C2-07} and \texttt{C6-06}--\texttt{C6-07}.
+    \item \textbf{Ko Rule State Detection (\texttt{src/rule.cpp}, \texttt{src/zobrist\_hash.cpp}):}\newline    \textit{Symptom:} Simple coordinate comparisons failed to prevent multi-stone Ko repetitions accurately and gave no visual warning to players.\newline    \textit{Root Cause:} Checking only the last stone coordinate does not capture the full board state.\newline    \textit{Fix \& Verification:} Replaced naive checks with 64-bit Zobrist XOR hashing (\texttt{check\_existed\_state()}) comparing against \texttt{move\_list[size - 3].hash\_value}, and added \texttt{check\_ko\_rule()} to highlight forbidden intersections with a red square (\texttt{C7-01}--\texttt{C7-10}, \texttt{S4a-07}).
+    \item \textbf{PvE Undo/Redo Desynchronization (\texttt{src/ui.cpp}, \texttt{src/board.cpp}):}\newline    \textit{Symptom:} Pressing Undo in PvE mode reverted only the AI's last stone, leaving the turn on White (AI) so the AI immediately played again.\newline    \textit{Root Cause:} \texttt{UI::handle\_option\_click()} only called \texttt{undo\_move(true)} once regardless of game mode.\newline    \textit{Fix \& Verification:} Updated Undo and Redo handlers to revert/replay pairs of moves in \texttt{GameMode::PVE} while preserving \texttt{current\_pass} and capture counts (\texttt{A1-07}, \texttt{A2-08}).
+    \item \textbf{Premature AI Passing in Midgame (\texttt{src/cpu.cpp}):}\newline    \textit{Symptom:} Medium AI frequently passed in the middle of the game even when many points were still open.\newline    \textit{Root Cause:} \texttt{medium\_play()} compared a static \texttt{evaluate\_board()} pass score directly against a 2-ply Minimax move score (where the opponent receives a reply), making passing appear artificially better.\newline    \textit{Fix \& Verification:} Restricted proactive passing to true endgame states (\texttt{is\_endgame()} $\ge 65\%$ occupancy) using a fair post-reply comparison, plus immediate winning pass response via \texttt{should\_pass\_on\_opponent\_pass()} (\texttt{A3-08}, \texttt{A3-09}).
+\end{enumerate}
+
+\subsection{Known Limitations}
+\begin{itemize}
+    \item The Ko check enforces standard two-ply Japanese Ko rather than full positional superko across longer multi-stone cycles.
+    \item Territory scoring uses automatic BFS flood-fill, so dead stones left inside opponent territory must be captured before passing twice rather than manually clicked off after the game.
+    \item The window is designed for a fixed \texttt{1280x960} desktop resolution.
+\end{itemize}
+
+\subsection{Future Improvements}
+\begin{itemize}
+    \item Add animations when placing stones and fading out captured groups, plus a toggle to show board coordinates (\texttt{A--T}, \texttt{1--19}) and a move history list on screen.
+    \item Add a manual post-pass dead stone marking phase before final scoring.
+    \item Support Chinese (Area) scoring rules, handicap stones, and importing/exporting \texttt{.sgf} game records.
+    \item Improve the Hard AI using Monte Carlo Tree Search (MCTS) and add local network (LAN) multiplayer.
+\end{itemize}
+
+% =============================================================================
+% 9. REFERENCES
+% =============================================================================
+\section{References}
+
+\begin{enumerate}
+    \item Santamaria, R.\ and Contributors. \textit{raylib -- A simple and easy-to-use library to enjoy videogames programming}. \url{https://www.raylib.com/}
+    \item Lohmann, N. \textit{JSON for Modern C++ (nlohmann/json)}. \url{https://github.com/nlohmann/json}
+    \item Zobrist, A.\ L.\ (1970). \textit{A New Hashing Method with Application for Game Playing}. Technical Report \#88, Computer Sciences Department, University of Wisconsin.
+    \item Knuth, D.\ E., \& Moore, R.\ W.\ (1975). \textit{An Analysis of Alpha-Beta Pruning}. Artificial Intelligence, 6(4), 293--326.
+    \item Wikipedia. \textit{Rules of Go}. \url{https://en.wikipedia.org/wiki/Rules_of_Go}
+    \item \vn{Liên đoàn Cờ Việt Nam}. \textit{\vn{Luật chơi cờ vây cơ bản}}. \url{https://vnchess.com.vn/luat-choi-co-vay-co-ban/}
+    \item \textbf{Fonts and Assets:} \textit{Cinzel} (N.\ Faber), \textit{Cormorant Garamond} (C.\ Thalmann), \textit{Pretendard} (H.\ Kil), and royalty-free sound effects from Pixabay (\url{https://pixabay.com/sound-effects/}).
+\end{enumerate}
+
+\end{document}

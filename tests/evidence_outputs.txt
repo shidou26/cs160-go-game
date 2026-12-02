@@ -1,0 +1,256 @@
+===EVIDENCE_START===C1-01|Stone Placement|Normal
+Action: place_stone(4, 4) as Black on empty 9x9
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . . . .              4  . . X . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,4)=true, cell(4,4)='X', next_turn=2
+===EVIDENCE_END===
+===EVIDENCE_START===C1-02|Stone Placement|Invalid
+Action: place_stone(4, 4) as White on occupied cell
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . X . .              4  . . X . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,4)=false, cell(4,4)='X' (unchanged), turn=2
+===EVIDENCE_END===
+===EVIDENCE_START===C1-05|Stone Placement|Boundary
+Action: place_stone(0, 0) at top-left corner
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  . . . .                0  X . . .
+ 1  . . . .                1  . . . .
+ 2  . . . .                2  . . . .
+ 3  . . . .                3  . . . .
+Output: place_stone(0,0)=true, cell(0,0)='X', next_turn=2
+===EVIDENCE_END===
+===EVIDENCE_START===C2-01|Move Validation|Normal
+Action: add_move(board, Move(4, 4, BLACKSTONE))
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . . . .              4  . . X . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: return_code=0 (0=LEGAL), cell(4,4)='X'
+===EVIDENCE_END===
+===EVIDENCE_START===C2-03|Move Validation|Invalid
+Action: add_move(board, Move(20, 20, BLACKSTONE)) out-of-bounds on 19x19
+INITIAL BOARD:            RESULTING BOARD:
+   15161718                  15161718
+15  . . . .               15  . . . .
+16  . . . .               16  . . . .
+17  . . . .               17  . . . .
+18  . . . .               18  . . . .
+Output: return_code=1 (1=INVALID), in_board(20,20)=false
+===EVIDENCE_END===
+===EVIDENCE_START===C2-07|Move Validation|Special
+Action: add_move(board, Move(4, 2, BLACKSTONE)) zero-liberty capture
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 2  . . . . .              2  . . . . .
+ 3  . X O . .              3  . X O . .
+ 4  X O . O .              4  X . X O .
+ 5  . X O . .              5  . X O . .
+ 6  . . . . .              6  . . . . .
+Output: return_code=0 (0=LEGAL, capture-before-suicide), white_captured=1
+===EVIDENCE_END===
+===EVIDENCE_START===C3-01|Connected Stone Detection|Normal
+Action: White plays (4,6) closing last liberty of 2-stone Black group (4,4)-(4,5)
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6 7               2 3 4 5 6 7
+ 2  . . . . . .            2  . . . . . .
+ 3  . . O O . .            3  . . O O . .
+ 4  . O X X . .            4  . O . . O .
+ 5  . . O O . .            5  . . O O . .
+ 6  . . . . . .            6  . . . . . .
+Output: black_captured=2 (both (4,4) and (4,5) removed as one BFS component)
+===EVIDENCE_END===
+===EVIDENCE_START===C3-02|Connected Stone Detection|Boundary/Non-Connected
+Action: White plays (5,4) capturing (4,4) while Black (5,5) is diagonal
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . O . .              3  . . O . .
+ 4  . O X O .              4  . O . O .
+ 5  . . . X .              5  . . O X .
+ 6  . . . . .              6  . . . . .
+Output: black_captured=1, cell(4,4)='.', cell(5,5)='X' (diagonal not connected)
+===EVIDENCE_END===
+===EVIDENCE_START===C3-06|Connected Stone Detection|Special
+Action: Black plays (0,1) capturing two separate White groups (0,0) and (0,2)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 0  O . O X .              0  . X . X .
+ 1  X . X . .              1  X . X . .
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+Output: white_captured=2, cell(0,0)='.', cell(0,2)='.'
+===EVIDENCE_END===
+===EVIDENCE_START===C4-01|Liberty Detection and Counting|Normal
+Action: White plays (4,3) reducing Black (4,4) from 2 liberties to 1 (Atari)
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . O . .              3  . . O . .
+ 4  . . X . .              4  . O X . .
+ 5  . . O . .              5  . . O . .
+ 6  . . . . .              6  . . . . .
+Output: cell(4,4)='X' (alive, 1 liberty at (4,5)), black_captured=0
+===EVIDENCE_END===
+===EVIDENCE_START===C4-04|Liberty Detection and Counting|Boundary
+Action: White plays (1,0) filling the 2nd and final liberty of corner stone (0,0)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  X O . .                0  . O . .
+ 1  . . . .                1  O . . .
+ 2  . . . .                2  . . . .
+ 3  . . . .                3  . . . .
+Output: cell(0,0)='.' (0 liberties -> captured), black_captured=1
+===EVIDENCE_END===
+===EVIDENCE_START===C4-06|Liberty Detection and Counting|Special
+Action: White closes all outside liberties of corner group with internal eye at (0,0)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  . X O .                0  . X O .
+ 1  X X O .                1  X X O .
+ 2  O . . .                2  O O . .
+ 3  . . . .                3  . . . .
+Output: group stays alive via eye liberty at (0,0), black_captured=0
+===EVIDENCE_END===
+===EVIDENCE_START===C5-02|Stone Capturing|Normal
+Action: Black plays (4,5) capturing surrounded White stone (4,4)
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . X . .              3  . . X . .
+ 4  . X O . .              4  . X . X .
+ 5  . . X . .              5  . . X . .
+ 6  . . . . .              6  . . . . .
+Output: cell(4,4)='.', white_captured=1
+===EVIDENCE_END===
+===EVIDENCE_START===C5-05|Stone Capturing|Boundary
+Action: Black plays (1,0) capturing White corner stone (0,0)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  O X . .                0  . X . .
+ 1  . . . .                1  X . . .
+ 2  . . . .                2  . . . .
+ 3  . . . .                3  . . . .
+Output: cell(0,0)='.', white_captured=1
+===EVIDENCE_END===
+===EVIDENCE_START===C5-06|Stone Capturing|Special
+Action: White plays inside single eye (0,0) capturing 3-stone Black group
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  . X O .                0  O . O .
+ 1  X X O .                1  . . O .
+ 2  O O . .                2  O O . .
+ 3  . . . .                3  . . . .
+Output: black_captured=3, cell(0,0)='O', Black stones removed
+===EVIDENCE_END===
+===EVIDENCE_START===C6-01|Suicide Rule|Invalid
+Action: Black tries place_stone(4,4) inside 4 White stones
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . O . .              3  . . O . .
+ 4  . O . O .              4  . O . O .
+ 5  . . O . .              5  . . O . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,4)=false (REJECTED suicide), turn=1
+===EVIDENCE_END===
+===EVIDENCE_START===C6-02|Suicide Rule|Boundary
+Action: Black tries place_stone(0,0) in surrounded corner
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  . O . .                0  . O . .
+ 1  O . . .                1  O . . .
+ 2  . . . .                2  . . . .
+ 3  . . . .                3  . . . .
+Output: place_stone(0,0)=false (REJECTED corner suicide), cell(0,0)='.'
+===EVIDENCE_END===
+===EVIDENCE_START===C6-06|Suicide Rule|Special
+Action: Black plays (4,2) with 0 immediate liberties but captures White (4,1)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 2  . . . . .              2  . . . . .
+ 3  . X O . .              3  . X O . .
+ 4  X O . O .              4  X . X O .
+ 5  . X O . .              5  . X O . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,2)=true (ALLOWED capture), white_captured=1
+===EVIDENCE_END===
+===EVIDENCE_START===C7-02|Ko Rule|Invalid
+Action: White immediately attempts place_stone(4,1) to recapture Ko
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 2  . . . . .              2  . . . . .
+ 3  . X O . .              3  . X O . .
+ 4  X . X O .              4  X . X O .
+ 5  . X O . .              5  . X O . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,1)=false (REJECTED Ko violation), turn=2
+===EVIDENCE_END===
+===EVIDENCE_START===C7-04|Ko Rule|Normal
+Action: check_ko_rule(board) right after Black captures Ko at (4,2)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 2  . . . . .              2  . . . . .
+ 3  . X O . .              3  . X O . .
+ 4  X . X O .              4  X . X O .
+ 5  . X O . .              5  . X O . .
+ 6  . . . . .              6  . . . . .
+Output: check_ko_rule()=(4,1), board unchanged
+===EVIDENCE_END===
+===EVIDENCE_START===C7-03|Ko Rule|Special
+Action: After Ko threat exchange (8,8)-(8,6), White recaptures at (4,1)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 2  . . . . .              2  . . . . .
+ 3  . X O . .              3  . X O . .
+ 4  X . X O .              4  X O . O .
+ 5  . X O . .              5  . X O . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,1)=true (ALLOWED after exchange), cell(4,2)='.'
+===EVIDENCE_END===
+===EVIDENCE_START===C8-01|Passing and Game Termination|Normal
+Action: White presses Pass once after Black plays (4,4)
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . X . .              4  . . X . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: pass_count=1 (game continues), next_turn=1
+===EVIDENCE_END===
+===EVIDENCE_START===C8-02|Passing and Game Termination|Special
+Action: Second consecutive Pass triggers game over
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . X . .              4  . . X . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: pass_count=2 -> GAMEOVER, score=(Black:80.000000, White:6.500000)
+===EVIDENCE_END===
+===EVIDENCE_START===C8-03|Passing and Game Termination|Boundary
+Action: Black passes (pass=1), then White places stone at (4,4)
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . . . .              4  . . O . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: pass_count=0 (reset to 0), next_turn=1
+===EVIDENCE_END===

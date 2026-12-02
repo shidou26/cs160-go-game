@@ -1,0 +1,172 @@
+S1-01|Create Board() with default constructor|Size is 19|PASS
+S1-02|reset(9)|Size 9, all 81 cells empty|PASS
+S1-03|reset(13)|Size 13, all 169 cells empty|PASS
+S1-04|reset(19)|Size 19, all 361 cells empty|PASS
+S1-05|in_board on 9x9: (8,8) and (9,9)|(8,8) inside, (9,9) outside|PASS
+S1-06|in_board on 19x19: (-1,0) and (18,18)|(-1,0) outside, (18,18) inside|PASS
+S1-07|New 13x13 board state|Turn = Black, pass = 0, captures = 0, timers = 0|PASS
+S1-08|Play stones on 19x19, then reset(9)|Board is 9x9, empty, no undo history|PASS
+S2-01|set_mode(PVP), check is_human_turn on both turns|Both Black and White are human|PASS
+S2-02|set_mode(PVE), check is_human_turn on both turns|Black is human, White is AI|PASS
+S2-03|set_difficulty EASY, MEDIUM, HARD|get_difficulty returns the selected level|PASS
+S2-04|PvE + Hard, then reset the board|Mode and difficulty are kept|PASS
+S3a-01|Start a new game|Black (turn 1) moves first|PASS
+S3a-02|Black plays a legal move|Turn changes to White|PASS
+S3a-03|Black then White play legal moves|Turn changes back to Black|PASS
+S3a-04|White tries to play on an occupied point|Move rejected, still White's turn|PASS
+S3a-05|Play outside the board (9,0) on 9x9|Move rejected, turn unchanged|PASS
+S3a-06|Black tries a suicide move|Move rejected, still Black's turn|PASS
+S3a-07|Black presses Pass|Turn changes to White|PASS
+S3a-08|Play 10 legal moves in a row|Stone colors alternate Black/White|PASS
+S3b-01|Play several moves, then Reset|All points are empty|PASS
+S3b-02|Reset while it is White's turn|Turn goes back to Black|PASS
+S3b-03|Reset after some captures|Both capture counters are 0|PASS
+S3b-04|Reset after timers were running|Both timers are 0|PASS
+S3b-05|Reset after one Pass|Pass counter is 0|PASS
+S3b-06|Reset, then press Undo and Redo|Nothing happens, board stays empty|PASS
+S3b-07|Reset on a 13x13 game|Board size stays 13x13|PASS
+S4a-01|Read get_turn after 3 moves|Returns White (2)|PASS
+S4a-02|Black captures 1 White stone|Black's capture count = 1|PASS
+S4a-03|White captures 2 Black stones|White's capture count = 2|PASS
+S4b-01|update_timer(1.5) on Black's turn|Black = 1.5s, White = 0s|PASS
+S4b-02|Black moves, then update_timer(2.0)|White = 2.0s, Black unchanged|PASS
+S4b-03|Call update_timer(0.5) ten times on Black|Black timer = 5.0s|PASS
+S4b-04|Timers running, then reset|Both timers back to 0|PASS
+S4b-05|Save game with timers 10s / 20s, then load|Timers restored to 10s / 20s|PASS
+C1-01|Black places a stone at center (4,4) on 9x9|Point (4,4) becomes Black|PASS
+C1-02|Place on an already occupied point|place_stone returns false|PASS
+C1-03|Place at (9,0) on 9x9|Rejected (out of board)|PASS
+C1-04|Place at (-1,-1)|Rejected (out of board)|PASS
+C1-05|Place at corner (0,0)|Accepted|PASS
+C1-06|Place on edge (0,4)|Accepted|PASS
+C1-07|On 13x13 place (12,12) and (13,13)|(12,12) accepted, (13,13) rejected|PASS
+C1-08|Black plays, then White plays|Second stone is White|PASS
+C1-09|Undo, then place a new stone|Redo list is cleared (redo does nothing)|PASS
+C1-10|Pass once, then place a stone|Pass counter reset to 0|PASS
+C2-01|add_move on an empty point|Returns 0 (legal)|PASS
+C2-02|add_move on an occupied point|Returns 1 (invalid)|PASS
+C2-03|add_move at (20,20)|Returns 1 (invalid)|PASS
+C2-04|Black plays into a point surrounded by 4 White stones|Returns 1 (suicide)|PASS
+C2-05|Black plays into corner (0,0) surrounded by White|Returns 1 (suicide)|PASS
+C2-06|Black fills the last liberty of its own 2-stone group|Returns 1 (group suicide)|PASS
+C2-07|Black plays a point with 0 liberties that captures (Ko shape)|Returns 0 (legal, capture first)|PASS
+C2-08|White immediately recaptures the Ko|Returns 2 (Ko violation)|PASS
+C2-09|Try an illegal suicide move|Board is exactly the same as before|PASS
+C2-10|Recapture the Ko after one exchange elsewhere|Returns 0 (legal)|PASS
+C3-01|Surround two adjacent Black stones (4,4),(4,5)|Both stones are captured together|PASS
+C3-02|Surround (4,4) when another Black stone is diagonal at (5,5)|Only (4,4) is captured (diagonal is not connected)|PASS
+C3-03|Surround an L-shaped group of 3 Black stones|All 3 captured together|PASS
+C3-04|Surround a line of 5 Black stones on the top edge|All 5 captured together|PASS
+C3-05|Surround a 3-stone corner group on 13x13|All 3 captured together|PASS
+C3-06|One Black move takes the last liberty of two separate White stones|Both White groups captured (2 stones)|PASS
+C3-07|Black stone next to a White stone is surrounded|Black captured, White stone is not merged and stays|PASS
+C3-08|get_captured_stones on a group that has liberties|Returns empty lists|PASS
+C3-09|Surround a 4-stone zigzag group (0,0),(0,1),(1,1),(1,2)|All 4 captured together|PASS
+C3-10|3-stone chain where only the end stone touches an empty point|Whole chain stays alive|PASS
+C4-01|Center stone (4 liberties), White fills 3 of them|Stone is still on the board|PASS
+C4-02|White fills the 4th liberty of the center stone|Stone is captured|PASS
+C4-03|Edge stone (0,4) has 3 liberties|Alive after 2 fills, captured after 3|PASS
+C4-04|Corner stone (0,0) has 2 liberties|Alive after 1 fill, captured after 2|PASS
+C4-05|2-stone group has 6 liberties|Alive after 5 fills, captured after 6|PASS
+C4-06|Corner group with one inside eye at (0,0), all outside liberties filled|Group is alive (eye is a liberty)|PASS
+C4-07|Stone in atari (1 liberty left)|Not captured until the last liberty is filled|PASS
+C4-08|Black stone with 0 liberties captures and gains a liberty (Ko shape)|Black stone survives after capturing|PASS
+C4-09|Bottom edge stone (8,4) on 9x9 has 3 liberties|Captured after (8,3),(8,5),(7,4) are filled|PASS
+C4-10|Corner stone on 19x19 (18,18)|Captured after (18,17),(17,18) are filled|PASS
+C5-01|White surrounds a Black stone at the center|Captured point becomes empty|PASS
+C5-02|Black captures one White stone|Black capture counter = 1|PASS
+C5-03|White captures one Black stone|White capture counter = 1|PASS
+C5-04|Capture a stone on the edge|Edge stone removed|PASS
+C5-05|Capture a stone in the corner|Corner stone removed|PASS
+C5-06|White plays inside the only eye of a 3-stone Black group|3 stones captured, White counter = 3|PASS
+C5-07|After a capture, White plays on the captured point|Move is legal|PASS
+C5-08|Black captures in the Ko shape|Only the White stone is removed, all Black stones stay|PASS
+C5-09|Capture in the corner of a 19x19 board (18,18)|Stone removed, counter = 1|PASS
+C5-10|Black captures two times in different places|Black capture counter = 2|PASS
+C6-01|Black plays into a center point surrounded by White|Rejected|PASS
+C6-02|Black plays into a corner point surrounded by White|Rejected|PASS
+C6-03|Black plays into an edge point surrounded by White|Rejected|PASS
+C6-04|Black fills the last liberty of its own group|Rejected|PASS
+C6-05|White plays into a point surrounded by Black|Rejected|PASS
+C6-06|Move with 0 liberties that captures opponent stones|Allowed (not suicide)|PASS
+C6-07|White plays into the eye of a Black group that has no other liberty|Allowed because it captures|PASS
+C6-08|After a rejected suicide|Board and turn are unchanged|PASS
+C6-09|After a rejected suicide|Capture counters are unchanged|PASS
+C6-10|Self-atari move (group left with 1 liberty)|Allowed|PASS
+C7-01|Black takes the Ko for the first time|Allowed|PASS
+C7-02|White tries to retake the Ko immediately|place_stone returns false|PASS
+C7-03|White plays elsewhere, Black answers, White retakes|Retake is allowed|PASS
+C7-04|check_ko_rule right after the Ko capture|Returns the forbidden point (4,1)|PASS
+C7-05|check_ko_rule on a normal board|Returns (-1,-1)|PASS
+C7-06|Rejected Ko retake|Board, turn and counters unchanged|PASS
+C7-07|check_ko_rule does not change the board|Board identical before and after|PASS
+C7-08|Ko shape on a 19x19 board (same shape, different size)|Immediate retake rejected|PASS
+C7-09|After the Ko capture, White plays elsewhere|That move is legal (Ko only blocks one point)|PASS
+C7-10|Save right after the Ko capture, load it, then retake|Retake still rejected after loading|PASS
+C8-01|Black presses Pass once|Pass = 1, game continues|PASS
+C8-02|Black passes, then White passes|Pass = 2 (game over)|PASS
+C8-03|Black passes, White places a stone|Pass counter reset to 0|PASS
+C8-04|Pass, stone, Pass|Pass = 1 (not two in a row, game continues)|PASS
+C8-05|Black passes|It becomes White's turn|PASS
+C8-06|Pass, then Undo|Pass counter back to 0, Black's turn again|PASS
+C8-07|Pass with stones on the board|Stones and captures unchanged|PASS
+C8-08|PvE: human passes, AI (White, Easy) is ahead by Komi|AI also passes, pass = 2|PASS
+C8-09|Save a finished game (pass = 2), then load|Loaded pass = 2 (game opens as finished)|PASS
+A1-01|Black plays (4,4), then Undo|Stone removed, Black's turn again|PASS
+A1-02|Undo on a new board (no moves)|Nothing happens, no crash|PASS
+A1-03|Undo a capturing move|Captured stone comes back|PASS
+A1-04|Undo a capturing move|Capture counter goes back to 0|PASS
+A1-05|Undo a Pass|Pass counter and turn restored|PASS
+A1-06|Play 5 moves, Undo 5 times|Board empty, Black's turn|PASS
+A1-07|PvE: human and AI moved, press Undo (undo 2 moves)|Both stones removed, human's turn|PASS
+A1-08|Undo, then play a different move|Redo is no longer possible|PASS
+A1-09|Undo the Ko capture, then take it again|Taking the Ko again is legal|PASS
+A1-10|Internal undo (by_player = false, used by AI search)|Turn is not changed, nothing to redo|PASS
+A2-01|Play, Undo, Redo|Stone is back|PASS
+A2-02|Play, Undo, Redo|Turn is White again|PASS
+A2-03|Undo then Redo a capturing move|Stone captured again, counter = 1|PASS
+A2-04|Redo without any Undo|Nothing happens|PASS
+A2-05|Play 6 moves, Undo 6, Redo 6|Board identical to before the undos|PASS
+A2-06|Pass, Undo, Redo|Pass counter = 1 again|PASS
+A2-07|Undo, play a new move, then Redo|Old move is not restored|PASS
+A2-08|PvE: Undo (2 moves), then Redo (2 moves)|Both stones restored, human's turn|PASS
+A2-09|Pass, stone, Undo stone, Redo stone|Pass counter is 0 after redoing the stone|PASS
+A2-10|Undo, Reset, then Redo|Nothing happens (history cleared)|PASS
+A3-01|Easy AI (White) on a 9x9 board after Black's first move|Returns a legal point inside the board|PASS
+A3-02|Medium AI (White) on 9x9 after Black's first move|Returns a legal point|PASS
+A3-03|Hard AI (White) on 9x9 after Black's first move|Returns a legal point|PASS
+A3-04|Hard AI on a 19x19 board with 6 stones|Answers in under 1.5 seconds|PASS
+A3-05|Easy AI (White) has a real eye at (0,0); run it 30 times|Never fills its own eye|PASS
+A3-06|Black stone in atari, Medium AI (White) to move; run 10 times|Medium captures it every time|PASS
+A3-07|Black stone in atari, Hard AI (White) to move|Hard captures it at (4,5)|PASS
+A3-08|Early game, human has not passed (Hard AI)|AI plays a stone, does not pass|PASS
+A3-09|Human passes while AI is ahead (Easy, Medium, Hard)|All three levels pass to end the game|PASS
+A3-10|cpu_play returns a normal move|Board, turn and pass are not changed by the AI search|PASS
+A4-01|Score an empty 9x9 board|Black 0, White 6.5 (Komi) -> White wins|PASS
+A4-02|Black wall on column 3, White wall on column 5|Black 27, White 27 + 6.5 = 33.5|PASS
+A4-03|Black captures 1 stone in the corner, rest of board empty|Black = 79 territory + 1 capture = 80|PASS
+A4-04|Komi check on an empty 13x13 board|Komi 6.5 is given only to White|PASS
+A4-05|Empty column 4 touches both colors (A4-02 board)|Neutral point (dame) gives 0 points|PASS
+A4-06|One empty region touching both Black and White stones|Region is not counted for anyone|PASS
+A4-07|Black wall on column 5, White wall on column 7|Black 45 > White 15.5 -> Black wins|PASS
+A4-08|Check 3 different boards|Score difference always ends in .5 (no draw)|PASS
+A4-09|13x13 board with a Black wall on column 6|Black = 156 territory|PASS
+A4-10|White captures 1 stone in the corner, rest of board empty|White = 79 + 1 + 6.5 = 86.5|PASS
+A5-01|Save a game to a new file|save_game returns true and the file exists|PASS
+A5-02|Save into a folder that does not exist yet|Folder is created and file is saved|PASS
+A5-03|Open the saved JSON file|Contains all fields (size, mode, turn, grid, history, timers...)|PASS
+A5-04|Save state A, then overwrite the same file with state B|Loading gives state B|PASS
+A5-05|Save a game in the middle with captures|Capture counters are written in the file|PASS
+A5-06|Save a PvE Hard game|Mode and difficulty are written in the file|PASS
+A5-07|Save after an Undo|Redo list is also saved (redo works after loading)|PASS
+A5-08|Save 3 different games to slot_1, slot_2, slot_3|Each slot keeps its own game|PASS
+A6-01|Load a saved game|Stones are in the same places|PASS
+A6-02|Load a game saved on White's turn with pass = 1|Turn = White, pass = 1|PASS
+A6-03|Load a game with captures|Capture counters restored|PASS
+A6-04|Load a game with timers|Timers restored|PASS
+A6-05|Load a 13x13 game into a 19x19 board|Board size becomes 13|PASS
+A6-06|Load a PvE Medium game|Mode = PvE, difficulty = Medium|PASS
+A6-07|Load a game, then press Undo|Last move is undone (history restored)|PASS
+A6-08|Load a file that does not exist|Returns false, board unchanged|PASS
+A6-09|Load a corrupted file (not JSON)|Returns false (no crash)|PASS
+A6-10|Load a JSON file with missing fields (like the UI: load into a copy)|Returns false, current game unchanged|PASS

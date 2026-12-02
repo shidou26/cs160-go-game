@@ -1,289 +1,1406 @@
-% AI-assisted: see AI47, AI49
+\documentclass[10pt,a4paper,landscape]{article}
 
-\newenvironment{test}[9]{%
-    \begin{samepage}
-    \noindent\textbf{#1}\par\smallskip
-    \begin{tabularx}{\textwidth}{
-        |>{\raggedright\arraybackslash}p{3.6cm}
-        |>{\raggedright\arraybackslash}X|
-    }
-    \hline
-    \textbf{Test Case ID} & #1 \\ \hline
-    \textbf{Feature Name} & #2 \\ \hline
-    \textbf{Test Objective} & #3 \\ \hline
-    \textbf{Initial State} & #4 \\ \hline
-    \textbf{Test Input} & #5 \\ \hline
-    \textbf{Expected Result} & #6 \\ \hline
-    \textbf{Actual Result} & #7 \\ \hline
-    \textbf{Test Status} & #8 \\ \hline
-    \textbf{Related Function(s)} & #9 \\ \hline
-    \end{tabularx}
-}{%
-    \end{samepage}
-    \medskip
+% Support Vietnamese characters on both pdfLaTeX (Overleaf default) and XeLaTeX
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5,T1]{fontenc}
+  \usepackage{lmodern}
+  \newcommand{\vn}[1]{{\fontencoding{T5}\selectfont #1}}
+\else
+  \usepackage{fontspec}
+  \newcommand{\vn}[1]{#1}
+\fi
+
+\usepackage[a4paper, landscape, margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true, linkcolor=black, urlcolor=blue}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+
+\definecolor{codebg}{rgb}{0.96,0.96,0.96}
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{black!40},
+    tabsize=4,
+    showstringspaces=false,
+    columns=fullflexible,
+    keepspaces=true
 }
 
-\newenvironment{testsummary}[6]{%
-    \begin{samepage}
-    \noindent\textbf{Testing Summary: #1}\par\smallskip
-    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{6cm}|>{\raggedright\arraybackslash}X|}
-    \hline
-    \textbf{Feature Name} & #1: #2 \\ \hline
-    \textbf{Total number of test cases} & #3 \\ \hline
-    \textbf{Number of passed test cases} & #4 \\ \hline
-    \textbf{Number of failed test cases} & #5 \\ \hline
-    \textbf{Known issues or limitations} & #6 \\ \hline
-    \end{tabularx}
-}{%
-    \end{samepage}
-    \bigskip
+\begin{document}
+
+% =============================================================================
+% TITLE PAGE
+% =============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1.0cm}
+    {\Large \textbf{CS160 -- INTRODUCTION TO COMPUTER SCIENCE}}\\[0.3cm]
+    {\large Final Project Testing Documentation}\\[1.5cm]
+
+    \rule{\linewidth}{0.4mm} \\[0.4cm]
+    {\huge \textbf{Testing Document: Go Game (``Anh's Baduk'')}}\\[0.25cm]
+    {\large Test Plan, 212 Test Cases, Program Output Evidence, Bug Analysis, and Summary}\\[0.25cm]
+    \rule{\linewidth}{0.4mm} \\[1.5cm]
+
+    \large
+    \textbf{Students:}\\[0.3cm]
+    \begin{tabular}{ll}
+        \vn{Đoàn Nhật Anh} & -- ID: 26125002 \\
+        \vn{Lê Hồng Anh}   & -- ID: 26125003 \\
+    \end{tabular}
+
+    \vfill
+    {\normalsize \textbf{GitHub Repository:} \url{https://github.com/shidou26/cs160-go-game}}\\[0.3cm]
+    {\normalsize \textbf{Supporting Test Files:} \texttt{tests/logic\_tests.cpp}, \texttt{tests/generate\_evidence.cpp}, \texttt{tests/test\_results.txt}, \texttt{tests/evidence\_outputs.txt}}\\[0.8cm]
+    {\large November 30, 2026}
+    \vspace*{0.5cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =============================================================================
+% 1. TESTING OVERVIEW & STRATEGY
+% =============================================================================
+\section{Testing Overview and Strategy}
+
+This document verifies all implemented features of our C++17 Go application (\textbf{Anh's Baduk}) according to the CS160 Final Project testing specification. Every feature has its own dedicated test suite covering \textbf{Normal}, \textbf{Invalid}, \textbf{Boundary}, and \textbf{Special} scenarios.
+
+\begin{itemize}
+    \item \textbf{Test Coverage:} 23 feature groups totaling \textbf{212 test cases}:
+    \begin{itemize}
+        \item \textit{Simple Features:} 9 features $\times$ 8 cases = 72 cases.
+        \item \textit{Core Game Logic:} 8 features $\times$ 10 cases = 80 cases.
+        \item \textit{Advanced Features:} 6 features $\times$ 10 cases = 60 cases.
+    \end{itemize}
+    \item \textbf{Execution Method:}
+    \begin{itemize}
+        \item \textbf{172 automated logic tests} were compiled and executed directly against the submitted C++ source files (\texttt{src/board.cpp}, \texttt{src/rule.cpp}, \texttt{src/score.cpp}, \texttt{src/zobrist\_hash.cpp}, \texttt{src/cpu.cpp}) using \texttt{tests/logic\_tests.cpp} (172/172 passed; raw log in \texttt{tests/test\_results.txt}).
+        \item \textbf{40 interactive GUI/Audio/Persistence tests} were executed manually on \texttt{Game.exe} (40/40 passed).
+        \item \textbf{24 real program outputs} (3 representative cases per Core Game Logic feature showing before/after board states) were generated directly by \texttt{tests/generate\_evidence.cpp} into \texttt{tests/evidence\_outputs.txt} and included verbatim in Section~3.
+    \end{itemize}
+\end{itemize}
+
+% =============================================================================
+% 2. DETAILED TEST CASES (212 CASES)
+% =============================================================================
+\section{Detailed Test Cases (Organized by Feature)}
+
+\subsection{[Simple] Board initialization and size selection (9x9, 13x13, 19x19) (8 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{S1-01} & [Normal] Verify: Size is 19 & Fresh Board object & Create Board() with default constructor & Size is 19 & Matched expected (Size is 19); verified by logic\_tests.cpp & \texttt{Board::Board(), Board::reset(), Board::in\_board()} & Pass \\
+\hline
+\texttt{S1-02} & [Boundary] Verify: Size 9, all 81 cells empty & Fresh Board object & reset(9) & Size 9, all 81 cells empty & Matched expected (Size 9, all 81 cells empty); verified by logic\_tests.cpp & \texttt{Board::Board(), Board::reset(), Board::in\_board()} & Pass \\
+\hline
+\texttt{S1-03} & [Boundary] Verify: Size 13, all 169 cells empty & Fresh Board object & reset(13) & Size 13, all 169 cells empty & Matched expected (Size 13, all 169 cells empty); verified by logic\_tests.cpp & \texttt{Board::Board(), Board::reset(), Board::in\_board()} & Pass \\
+\hline
+\texttt{S1-04} & [Boundary] Verify: Size 19, all 361 cells empty & Fresh Board object & reset(19) & Size 19, all 361 cells empty & Matched expected (Size 19, all 361 cells empty); verified by logic\_tests.cpp & \texttt{Board::Board(), Board::reset(), Board::in\_board()} & Pass \\
+\hline
+\texttt{S1-05} & [Invalid] Verify: (8,8) inside, (9,9) outside & Fresh Board object & in\_board on 9x9: (8,8) and (9,9) & (8,8) inside, (9,9) outside & Matched expected ((8,8) inside, (9,9) outside); verified by logic\_tests.cpp & \texttt{Board::Board(), Board::reset(), Board::in\_board()} & Pass \\
+\hline
+\texttt{S1-06} & [Invalid] Verify: (-1,0) outside, (18,18) inside & Fresh Board object & in\_board on 19x19: (-1,0) and (18,18) & (-1,0) outside, (18,18) inside & Matched expected ((-1,0) outside, (18,18) inside); verified by logic\_tests.cpp & \texttt{Board::Board(), Board::reset(), Board::in\_board()} & Pass \\
+\hline
+\texttt{S1-07} & [Boundary] Verify: Turn = Black, pass = 0, captures = 0, timers = 0 & Fresh Board object & New 13x13 board state & Turn = Black, pass = 0, captures = 0, timers = 0 & Matched expected (Turn = Black, pass = 0, captures = 0, timers = 0); verified by logic\_tests.cpp & \texttt{Board::Board(), Board::reset(), Board::in\_board()} & Pass \\
+\hline
+\texttt{S1-08} & [Boundary] Verify: Board is 9x9, empty, no undo history & 19x19 board with 2 stones placed & Play stones on 19x19, then reset(9) & Board is 9x9, empty, no undo history & Matched expected (Board is 9x9, empty, no undo history); verified by logic\_tests.cpp & \texttt{Board::Board(), Board::reset(), Board::in\_board()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Simple] Game setup and navigation (PvP/PvE, difficulty, menus) (8 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{S2-01} & [Normal] Verify: Both Black and White are human & Empty 9x9 board & set\_mode(PVP), check is\_human\_turn on both turns & Both Black and White are human & Matched expected (Both Black and White are human); verified by logic\_tests.cpp & \texttt{UI::handle\_option\_click(), Board::set\_mode(), Board::set\_difficulty()} & Pass \\
+\hline
+\texttt{S2-02} & [Special] Verify: Black is human, White is AI & Empty 9x9 board & set\_mode(PVE), check is\_human\_turn on both turns & Black is human, White is AI & Matched expected (Black is human, White is AI); verified by logic\_tests.cpp & \texttt{UI::handle\_option\_click(), Board::set\_mode(), Board::set\_difficulty()} & Pass \\
+\hline
+\texttt{S2-03} & [Normal] Verify: get\_difficulty returns the selected level & Empty 9x9 board & set\_difficulty EASY, MEDIUM, HARD & get\_difficulty returns the selected level & Matched expected (get\_difficulty returns the selected level); verified by logic\_tests.cpp & \texttt{UI::handle\_option\_click(), Board::set\_mode(), Board::set\_difficulty()} & Pass \\
+\hline
+\texttt{S2-04} & [Special] Verify: Mode and difficulty are kept & Empty 9x9 board & PvE + Hard, then reset the board & Mode and difficulty are kept & Matched expected (Mode and difficulty are kept); verified by logic\_tests.cpp & \texttt{UI::handle\_option\_click(), Board::set\_mode(), Board::set\_difficulty()} & Pass \\
+\hline
+\texttt{S2-05} & [Normal] Verify Start menu navigates to board size selection & App on START menu & Click 'New Game' & Transitions to CHOOSING\_SIZE showing 9x9, 13x13, 19x19 & Board size screen opened with all 3 options & \texttt{UI::handle\_option\_click(), UI::draw\_choosing\_board\_size()} & Pass \\
+\hline
+\texttt{S2-06} & [Normal] Verify PvP mode selection starts match directly & App on MODE menu after choosing size & Click 'Play against Friend' & Sets mode=PVP and transitions to PLAYING & PvP match started immediately on PLAYING screen & \texttt{UI::handle\_option\_click(), Board::set\_mode()} & Pass \\
+\hline
+\texttt{S2-07} & [Normal] Verify PvE mode navigates to Difficulty then PLAYING & App on MODE menu & Click 'Play against Seol', then click 'Hard' & Opens DIFFICULTY menu, sets Hard, enters PLAYING & Difficulty menu opened and PvE Hard match began & \texttt{UI::handle\_option\_click(), Board::set\_difficulty()} & Pass \\
+\hline
+\texttt{S2-08} & [Boundary] Verify Settings Ok returns to previous phase and Back returns to Start & Active PLAYING match & Click Settings $\rightarrow$ Ok, then click Back & Ok resumes PLAYING; Back returns to START menu & Returned cleanly to PLAYING then START & \texttt{UI::handle\_option\_click()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Simple] Player turn switching (8 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{S3a-01} & [Normal] Verify: Black (turn 1) moves first & Empty 9x9 board (Black turn) & Start a new game & Black (turn 1) moves first & Matched expected (Black (turn 1) moves first); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), Board::toggle\_turn(), Board::pass\_turn()} & Pass \\
+\hline
+\texttt{S3a-02} & [Normal] Verify: Turn changes to White & Empty 9x9 board (Black turn) & Black plays a legal move & Turn changes to White & Matched expected (Turn changes to White); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), Board::toggle\_turn(), Board::pass\_turn()} & Pass \\
+\hline
+\texttt{S3a-03} & [Normal] Verify: Turn changes back to Black & Empty 9x9 board (Black turn) & Black then White play legal moves & Turn changes back to Black & Matched expected (Turn changes back to Black); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), Board::toggle\_turn(), Board::pass\_turn()} & Pass \\
+\hline
+\texttt{S3a-04} & [Invalid] Verify: Move rejected, still White's turn & Empty 9x9 board (Black turn) & White tries to play on an occupied point & Move rejected, still White's turn & Matched expected (Move rejected, still White's turn); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), Board::toggle\_turn(), Board::pass\_turn()} & Pass \\
+\hline
+\texttt{S3a-05} & [Invalid] Verify: Move rejected, turn unchanged & Empty 9x9 board (Black turn) & Play outside the board (9,0) on 9x9 & Move rejected, turn unchanged & Matched expected (Move rejected, turn unchanged); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), Board::toggle\_turn(), Board::pass\_turn()} & Pass \\
+\hline
+\texttt{S3a-06} & [Invalid] Verify: Move rejected, still Black's turn & 9x9 with White at (0,1),(1,0); Black turn & Black tries a suicide move & Move rejected, still Black's turn & Matched expected (Move rejected, still Black's turn); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), Board::toggle\_turn(), Board::pass\_turn()} & Pass \\
+\hline
+\texttt{S3a-07} & [Special] Verify: Turn changes to White & Empty 9x9 board (Black turn) & Black presses Pass & Turn changes to White & Matched expected (Turn changes to White); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), Board::toggle\_turn(), Board::pass\_turn()} & Pass \\
+\hline
+\texttt{S3a-08} & [Normal] Verify: Stone colors alternate Black/White & Empty 9x9 board (Black turn) & Play 10 legal moves in a row & Stone colors alternate Black/White & Matched expected (Stone colors alternate Black/White); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), Board::toggle\_turn(), Board::pass\_turn()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Simple] Restarting the game (8 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{S3b-01} & [Boundary] Verify: All points are empty & Active board with prior moves/state & Play several moves, then Reset & All points are empty & Matched expected (All points are empty); verified by logic\_tests.cpp & \texttt{Board::reset(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{S3b-02} & [Normal] Verify: Turn goes back to Black & Active board with prior moves/state & Reset while it is White's turn & Turn goes back to Black & Matched expected (Turn goes back to Black); verified by logic\_tests.cpp & \texttt{Board::reset(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{S3b-03} & [Special] Verify: Both capture counters are 0 & Active board with prior moves/state & Reset after some captures & Both capture counters are 0 & Matched expected (Both capture counters are 0); verified by logic\_tests.cpp & \texttt{Board::reset(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{S3b-04} & [Normal] Verify: Both timers are 0 & Active board with prior moves/state & Reset after timers were running & Both timers are 0 & Matched expected (Both timers are 0); verified by logic\_tests.cpp & \texttt{Board::reset(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{S3b-05} & [Special] Verify: Pass counter is 0 & Active board with prior moves/state & Reset after one Pass & Pass counter is 0 & Matched expected (Pass counter is 0); verified by logic\_tests.cpp & \texttt{Board::reset(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{S3b-06} & [Boundary] Verify: Nothing happens, board stays empty & Active board with prior moves/state & Reset, then press Undo and Redo & Nothing happens, board stays empty & Matched expected (Nothing happens, board stays empty); verified by logic\_tests.cpp & \texttt{Board::reset(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{S3b-07} & [Boundary] Verify: Board size stays 13x13 & Active board with prior moves/state & Reset on a 13x13 game & Board size stays 13x13 & Matched expected (Board size stays 13x13); verified by logic\_tests.cpp & \texttt{Board::reset(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{S3b-08} & [Special] Verify Back to Start from Game Over resets match & GAMEOVER screen after 2 passes & Click 'Back to Start' & Resets board to empty and returns to START menu & Board cleared and START menu displayed & \texttt{UI::handle\_option\_click(), Board::reset()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Simple] Game information display (turn, captures, notifications) (8 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{S4a-01} & [Normal] Verify: Returns White (2) & 9x9 board with test moves/captures & Read get\_turn after 3 moves & Returns White (2) & Matched expected (Returns White (2)); verified by logic\_tests.cpp & \texttt{UI::draw(), UI::notify\_stone\_captured(), Board::get\_captured()} & Pass \\
+\hline
+\texttt{S4a-02} & [Special] Verify: Black's capture count = 1 & 9x9 board with test moves/captures & Black captures 1 White stone & Black's capture count = 1 & Matched expected (Black's capture count = 1); verified by logic\_tests.cpp & \texttt{UI::draw(), UI::notify\_stone\_captured(), Board::get\_captured()} & Pass \\
+\hline
+\texttt{S4a-03} & [Special] Verify: White's capture count = 2 & 9x9 board with test moves/captures & White captures 2 Black stones & White's capture count = 2 & Matched expected (White's capture count = 2); verified by logic\_tests.cpp & \texttt{UI::draw(), UI::notify\_stone\_captured(), Board::get\_captured()} & Pass \\
+\hline
+\texttt{S4a-04} & [Normal] Verify sidebar turn indicator updates every turn & Active PvP match & Place Black stone then White stone & Header switches from Black's Turn to White's Turn and back & Turn header updated accurately on each move & \texttt{UI::draw(), Board::get\_turn()} & Pass \\
+\hline
+\texttt{S4a-05} & [Normal] Verify hover ghost-stone preview on valid empty cell & Active match on human turn & Move cursor over empty intersection (4,4) & Semi-transparent stone preview drawn at (4,4) & 45\% opacity ghost stone rendered on hovered cell & \texttt{UI::draw(), UI::screen\_to\_grid()} & Pass \\
+\hline
+\texttt{S4a-06} & [Special] Verify capture toast banner appears on stone capture & White stone at (0,0) in atari & Black clicks (1,0) to capture & Capture notification banner shown for \textasciitilde{}2 seconds & Toast notification appeared and faded after 2s & \texttt{UI::notify\_stone\_captured(), UI::draw()} & Pass \\
+\hline
+\texttt{S4a-07} & [Special] Verify red square highlights active Ko intersection & Ko position right after Black capture at (4,2) & Inspect intersection (4,1) & Red square indicator rendered around (4,1) & Red warning square displayed on (4,1) & \texttt{UI::draw(), check\_ko\_rule()} & Pass \\
+\hline
+\texttt{S4a-08} & [Normal] Verify sidebar capture counter increments live & Active match, captures = 0 & Black captures 1 White stone & Black card shows Captured: 1 immediately & Sidebar updated to Captured: 1 & \texttt{UI::draw(), Board::get\_captured()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Simple] Player timers (8 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{S4b-01} & [Normal] Verify: Black = 1.5s, White = 0s & 9x9 board with timers at 0.0s & update\_timer(1.5) on Black's turn & Black = 1.5s, White = 0s & Matched expected (Black = 1.5s, White = 0s); verified by logic\_tests.cpp & \texttt{Board::update\_timer(), Board::get\_timer()} & Pass \\
+\hline
+\texttt{S4b-02} & [Normal] Verify: White = 2.0s, Black unchanged & 9x9 board with timers at 0.0s & Black moves, then update\_timer(2.0) & White = 2.0s, Black unchanged & Matched expected (White = 2.0s, Black unchanged); verified by logic\_tests.cpp & \texttt{Board::update\_timer(), Board::get\_timer()} & Pass \\
+\hline
+\texttt{S4b-03} & [Normal] Verify: Black timer = 5.0s & 9x9 board with timers at 0.0s & Call update\_timer(0.5) ten times on Black & Black timer = 5.0s & Matched expected (Black timer = 5.0s); verified by logic\_tests.cpp & \texttt{Board::update\_timer(), Board::get\_timer()} & Pass \\
+\hline
+\texttt{S4b-04} & [Normal] Verify: Both timers back to 0 & 9x9 board with timers at 0.0s & Timers running, then reset & Both timers back to 0 & Matched expected (Both timers back to 0); verified by logic\_tests.cpp & \texttt{Board::update\_timer(), Board::get\_timer()} & Pass \\
+\hline
+\texttt{S4b-05} & [Normal] Verify: Timers restored to 10s / 20s & 9x9 board with timers at 0.0s & Save game with timers 10s / 20s, then load & Timers restored to 10s / 20s & Matched expected (Timers restored to 10s / 20s); verified by logic\_tests.cpp & \texttt{Board::update\_timer(), Board::get\_timer()} & Pass \\
+\hline
+\texttt{S4b-06} & [Normal] Verify active player's MM:SS clock increments live & PLAYING phase on Black's turn & Wait 5 seconds without clicking & Black timer increases by \textasciitilde{}5s; White stays 00:00 & Black timer showed 00:05; White remained 00:00 & \texttt{Board::update\_timer(), UI::draw()} & Pass \\
+\hline
+\texttt{S4b-07} & [Boundary] Verify timers pause outside PLAYING phase & Active match with Black at 00:10 & Open Settings or Save screen for 5s, then return & Both timers stay paused while in Settings/Save & Black timer resumed from 00:10 with no drift & \texttt{main() timer guard, Board::update\_timer()} & Pass \\
+\hline
+\texttt{S4b-08} & [Special] Verify White timer runs during AI thinking delay & PvE match after human moves & Wait 1.5s for AI turn to execute & White timer increments during AI turn then stops & White timer increased \textasciitilde{}1.5s then paused on Black turn & \texttt{main(), Board::update\_timer()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Simple] Audio controls (volume, mute, music and sound selection) (8 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{S5-01} & [Normal] Verify Master Volume +/- adjusts in 10\% increments & Settings screen, Master = 80\% & Click '-' twice then '+' once & Volume changes 80\% $\rightarrow$ 60\% $\rightarrow$ 70\%, clamped [0,100] & Displayed and applied 70\% volume accurately & \texttt{UI::handle\_option\_click(), Audio::set\_volume()} & Pass \\
+\hline
+\texttt{S5-02} & [Boundary] Verify Master Mute toggles all audio on/off & Settings screen, music playing & Click Master Mute twice & Silences all audio \& shows 'Muted'; 2nd click restores & Audio muted/unmuted cleanly & \texttt{UI::handle\_option\_click(), Audio::set\_volume()} & Pass \\
+\hline
+\texttt{S5-03} & [Normal] Verify Music Volume \& Mute work independently of SFX & Settings screen & Mute Music and click a UI button & Background music stops while button SFX still plays & Music silenced, button click SFX remained audible & \texttt{Audio::set\_volume(), Audio::update()} & Pass \\
+\hline
+\texttt{S5-04} & [Normal] Verify SFX Volume \& Mute work independently of Music & Settings screen & Mute SFX while Music is at 50\% & Button clicks silent while background music continues & SFX muted, background track kept playing & \texttt{Audio::set\_volume(), Audio::play()} & Pass \\
+\hline
+\texttt{S5-05} & [Boundary] Verify Music Track < / > cycles and wraps around & Settings screen on track 1 & Click '<' then '>' twice & Wraps from track 1 to last track (10) and back to 2 & Soundtrack switched and wrapped without error & \texttt{Audio::change\_music(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{S5-06} & [Normal] Verify Button Click SFX < / > hot-swaps and previews & Settings screen & Click '>' on Button SFX selector & Loads next file in assets/sfx/click/ and plays it & New click sound played immediately & \texttt{Audio::change\_click\_sfx(), Audio::play(SFX::CLICK)} & Pass \\
+\hline
+\texttt{S5-07} & [Normal] Verify stone placement plays stone SFX & Active match, SFX unmuted & Click empty intersection (4,4) & Plays SFX::STONE audio clip & Stone placement sound played & \texttt{main(), Audio::play(SFX::STONE)} & Pass \\
+\hline
+\texttt{S5-08} & [Special] Verify stone capture plays dedicated capture SFX & White stone at (0,0) in atari & Black clicks (1,0) to capture & Plays SFX::CAPTURE (distinct from button click SFX) & Dedicated capture sound played upon capture & \texttt{main(), Audio::play(SFX::CAPTURE)} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Simple] Appearance customization (theme, board, stones) (8 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{S6-01} & [Normal] Verify 3 customization tabs show their respective assets & Settings screen & Click Game Theme, Board, and Stones tabs & Each tab lists scanned folders/files from assets/ & All 3 asset lists displayed accurately & \texttt{UI::scan\_custom\_assets(), UI::draw\_config()} & Pass \\
+\hline
+\texttt{S6-02} & [Normal] Verify selecting a dark custom theme updates palette & Settings on Game Theme tab & Select 'Crimson Noir' or 'Retro Pixel' & Background, button textures, and light text colors update & Dark theme textures and colors.json applied live & \texttt{UI::apply\_selected\_assets(), load\_theme\_colors()} & Pass \\
+\hline
+\texttt{S6-03} & [Normal] Verify selecting a bright theme applies dark readable text & Settings on Game Theme tab & Select 'Sakura Shrine' & Bright background with high-contrast dark text applied & Bright palette applied with readable text and grid & \texttt{UI::apply\_selected\_assets(), load\_theme\_colors()} & Pass \\
+\hline
+\texttt{S6-04} & [Normal] Verify custom board texture updates preview and game & Settings on Board tab & Select 'Carved Slate' & Live preview and PLAYING board render Carved Slate & Board surface updated in preview and match & \texttt{UI::apply\_selected\_assets(), UI::draw\_select\_preview()} & Pass \\
+\hline
+\texttt{S6-05} & [Normal] Verify custom stone pack updates Black \& White sprites & Settings on Stones tab & Select 'Sakura Blossom' & Preview and board render custom black.png/white.png & Stone sprites updated cleanly with mipmaps & \texttt{UI::apply\_selected\_assets(), load\_texture\_hd()} & Pass \\
+\hline
+\texttt{S6-06} & [Boundary] Verify mouse-wheel scrolling clips cleanly inside picker & Settings picker with 7+ themes & Scroll mouse wheel up and down over list & List scrolls within bounds without drawing outside box & Smooth clamped scrolling inside BeginScissorMode & \texttt{UI::draw\_config(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{S6-07} & [Normal] Verify restoring built-in procedural defaults & Custom theme/board/stones active & Select Classic, Kaya Wood, and 3D Glossy & Restores procedural 3D stones and Kaya wood board & Default procedural textures restored cleanly & \texttt{create\_hd\_stone\_texture(), create\_hd\_wood\_texture()} & Pass \\
+\hline
+\texttt{S6-08} & [Special] Verify mid-match appearance change preserves board state & Mid-game match with stones placed & Open Settings, change theme \& board, click Ok & Returns to match with new visuals and identical stones & Visuals updated; stones, timers, captures intact & \texttt{UI::handle\_option\_click(), UI::apply\_selected\_assets()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Simple] Settings persistence across launches (8 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{S7-01} & [Normal] Verify volume levels persist across app restart & Default config.json & Set Master=60\%, Music=40\%, SFX=90\%; relaunch & Settings load as 60\%, 40\%, 90\% on next launch & Exact volume values restored on startup & \texttt{UI::save\_setting(), UI::load\_setting()} & Pass \\
+\hline
+\texttt{S7-02} & [Normal] Verify mute states persist across app restart & Music and SFX unmuted & Mute Music, close app, relaunch & Music remains muted on startup & Music stayed muted after relaunch & \texttt{UI::save\_setting(), UI::load\_setting()} & Pass \\
+\hline
+\texttt{S7-03} & [Normal] Verify selected music track persists across launch & Track 10 active & Switch to track 03, close and relaunch & Track 03 starts playing automatically on launch & Track 03 loaded and played at startup & \texttt{UI::load\_setting(), Audio::change\_music()} & Pass \\
+\hline
+\texttt{S7-04} & [Normal] Verify selected button click SFX persists across launch & Click SFX 1 active & Switch to Click SFX 3, close and relaunch & Click SFX 3 is active immediately on startup & Click SFX 3 played on first button click & \texttt{UI::load\_setting(), Audio::change\_click\_sfx()} & Pass \\
+\hline
+\texttt{S7-05} & [Normal] Verify selected UI theme persists across launch & Classic theme active & Select 'Obsidian Gold', close and relaunch & Start menu renders with Obsidian Gold theme & Obsidian Gold applied automatically on startup & \texttt{UI::save\_setting(), UI::load\_setting()} & Pass \\
+\hline
+\texttt{S7-06} & [Normal] Verify selected board \& stones persist into new match & Default board/stones & Select 'Gilded Marble' + 'Bronze \& Ivory'; relaunch & New match starts with Gilded Marble \& Bronze/Ivory & Selected board and stone pack loaded in match & \texttt{UI::load\_setting(), UI::apply\_selected\_assets()} & Pass \\
+\hline
+\texttt{S7-07} & [Invalid] Verify missing config.json is auto-recreated with defaults & saves/config.json deleted & Launch Game.exe & Creates saves/config.json with default settings, no crash & Default config.json recreated automatically & \texttt{UI::load\_setting()} & Pass \\
+\hline
+\texttt{S7-08} & [Normal] Verify saves/config.json updates immediately on change & Settings screen open & Change any setting and inspect saves/config.json & File contains valid JSON with all 11 setting keys & All 11 keys written and formatted in JSON & \texttt{UI::save\_setting()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Core] Stone placement (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{C1-01} & [Boundary] Verify: Point (4,4) becomes Black & Empty 9x9/13x13 board & Black places a stone at center (4,4) on 9x9 & Point (4,4) becomes Black & Matched expected (Point (4,4) becomes Black); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), UI::screen\_to\_grid(), Board::update\_cell()} & Pass \\
+\hline
+\texttt{C1-02} & [Invalid] Verify: place\_stone returns false & 9x9 board with prior move/pass & Place on an already occupied point & place\_stone returns false & Matched expected (place\_stone returns false); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), UI::screen\_to\_grid(), Board::update\_cell()} & Pass \\
+\hline
+\texttt{C1-03} & [Invalid] Verify: Rejected (out of board) & Empty 9x9/13x13 board & Place at (9,0) on 9x9 & Rejected (out of board) & Matched expected (Rejected (out of board)); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), UI::screen\_to\_grid(), Board::update\_cell()} & Pass \\
+\hline
+\texttt{C1-04} & [Invalid] Verify: Rejected (out of board) & Empty 9x9/13x13 board & Place at (-1,-1) & Rejected (out of board) & Matched expected (Rejected (out of board)); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), UI::screen\_to\_grid(), Board::update\_cell()} & Pass \\
+\hline
+\texttt{C1-05} & [Boundary] Verify: Accepted & Empty 9x9/13x13 board & Place at corner (0,0) & Accepted & Matched expected (Accepted); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), UI::screen\_to\_grid(), Board::update\_cell()} & Pass \\
+\hline
+\texttt{C1-06} & [Boundary] Verify: Accepted & Empty 9x9/13x13 board & Place on edge (0,4) & Accepted & Matched expected (Accepted); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), UI::screen\_to\_grid(), Board::update\_cell()} & Pass \\
+\hline
+\texttt{C1-07} & [Invalid] Verify: (12,12) accepted, (13,13) rejected & Empty 9x9/13x13 board & On 13x13 place (12,12) and (13,13) & (12,12) accepted, (13,13) rejected & Matched expected ((12,12) accepted, (13,13) rejected); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), UI::screen\_to\_grid(), Board::update\_cell()} & Pass \\
+\hline
+\texttt{C1-08} & [Normal] Verify: Second stone is White & Empty 9x9/13x13 board & Black plays, then White plays & Second stone is White & Matched expected (Second stone is White); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), UI::screen\_to\_grid(), Board::update\_cell()} & Pass \\
+\hline
+\texttt{C1-09} & [Normal] Verify: Redo list is cleared (redo does nothing) & 9x9 board with prior move/pass & Undo, then place a new stone & Redo list is cleared (redo does nothing) & Matched expected (Redo list is cleared (redo does nothing)); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), UI::screen\_to\_grid(), Board::update\_cell()} & Pass \\
+\hline
+\texttt{C1-10} & [Special] Verify: Pass counter reset to 0 & 9x9 board with prior move/pass & Pass once, then place a stone & Pass counter reset to 0 & Matched expected (Pass counter reset to 0); verified by logic\_tests.cpp & \texttt{Board::place\_stone(), UI::screen\_to\_grid(), Board::update\_cell()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Core] Move validation (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{C2-01} & [Boundary] Verify: Returns 0 (legal) & Prepared 9x9/19x19 validation setup & add\_move on an empty point & Returns 0 (legal) & Matched expected (Returns 0 (legal)); verified by logic\_tests.cpp & \texttt{add\_move(), Board::in\_board(), Board::get\_state()} & Pass \\
+\hline
+\texttt{C2-02} & [Invalid] Verify: Returns 1 (invalid) & Prepared 9x9/19x19 validation setup & add\_move on an occupied point & Returns 1 (invalid) & Matched expected (Returns 1 (invalid)); verified by logic\_tests.cpp & \texttt{add\_move(), Board::in\_board(), Board::get\_state()} & Pass \\
+\hline
+\texttt{C2-03} & [Invalid] Verify: Returns 1 (invalid) & Prepared 9x9/19x19 validation setup & add\_move at (20,20) & Returns 1 (invalid) & Matched expected (Returns 1 (invalid)); verified by logic\_tests.cpp & \texttt{add\_move(), Board::in\_board(), Board::get\_state()} & Pass \\
+\hline
+\texttt{C2-04} & [Invalid] Verify: Returns 1 (suicide) & Prepared 9x9/19x19 validation setup & Black plays into a point surrounded by 4 White stones & Returns 1 (suicide) & Matched expected (Returns 1 (suicide)); verified by logic\_tests.cpp & \texttt{add\_move(), Board::in\_board(), Board::get\_state()} & Pass \\
+\hline
+\texttt{C2-05} & [Invalid] Verify: Returns 1 (suicide) & Prepared 9x9/19x19 validation setup & Black plays into corner (0,0) surrounded by White & Returns 1 (suicide) & Matched expected (Returns 1 (suicide)); verified by logic\_tests.cpp & \texttt{add\_move(), Board::in\_board(), Board::get\_state()} & Pass \\
+\hline
+\texttt{C2-06} & [Invalid] Verify: Returns 1 (group suicide) & Prepared 9x9/19x19 validation setup & Black fills the last liberty of its own 2-stone group & Returns 1 (group suicide) & Matched expected (Returns 1 (group suicide)); verified by logic\_tests.cpp & \texttt{add\_move(), Board::in\_board(), Board::get\_state()} & Pass \\
+\hline
+\texttt{C2-07} & [Special] Verify: Returns 0 (legal, capture first) & Prepared 9x9/19x19 validation setup & Black plays a point with 0 liberties that captures (Ko shape) & Returns 0 (legal, capture first) & Matched expected (Returns 0 (legal, capture first)); verified by logic\_tests.cpp & \texttt{add\_move(), Board::in\_board(), Board::get\_state()} & Pass \\
+\hline
+\texttt{C2-08} & [Invalid] Verify: Returns 2 (Ko violation) & Prepared 9x9/19x19 validation setup & White immediately recaptures the Ko & Returns 2 (Ko violation) & Matched expected (Returns 2 (Ko violation)); verified by logic\_tests.cpp & \texttt{add\_move(), Board::in\_board(), Board::get\_state()} & Pass \\
+\hline
+\texttt{C2-09} & [Invalid] Verify: Board is exactly the same as before & Prepared 9x9/19x19 validation setup & Try an illegal suicide move & Board is exactly the same as before & Matched expected (Board is exactly the same as before); verified by logic\_tests.cpp & \texttt{add\_move(), Board::in\_board(), Board::get\_state()} & Pass \\
+\hline
+\texttt{C2-10} & [Special] Verify: Returns 0 (legal) & Prepared 9x9/19x19 validation setup & Recapture the Ko after one exchange elsewhere & Returns 0 (legal) & Matched expected (Returns 0 (legal)); verified by logic\_tests.cpp & \texttt{add\_move(), Board::in\_board(), Board::get\_state()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Core] Connected stone detection (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{C3-01} & [Special] Verify: Both stones are captured together & Multi-stone group configuration on 9x9/13x13 & Surround two adjacent Black stones (4,4),(4,5) & Both stones are captured together & Matched expected (Both stones are captured together); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (orthogonal BFS)} & Pass \\
+\hline
+\texttt{C3-02} & [Special] Verify: Only (4,4) is captured (diagonal is not connected) & Multi-stone group configuration on 9x9/13x13 & Surround (4,4) when another Black stone is diagonal at (5,5) & Only (4,4) is captured (diagonal is not connected) & Matched expected (Only (4,4) is captured (diagonal is not connected)); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (orthogonal BFS)} & Pass \\
+\hline
+\texttt{C3-03} & [Special] Verify: All 3 captured together & Multi-stone group configuration on 9x9/13x13 & Surround an L-shaped group of 3 Black stones & All 3 captured together & Matched expected (All 3 captured together); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (orthogonal BFS)} & Pass \\
+\hline
+\texttt{C3-04} & [Boundary] Verify: All 5 captured together & Multi-stone group configuration on 9x9/13x13 & Surround a line of 5 Black stones on the top edge & All 5 captured together & Matched expected (All 5 captured together); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (orthogonal BFS)} & Pass \\
+\hline
+\texttt{C3-05} & [Boundary] Verify: All 3 captured together & Multi-stone group configuration on 9x9/13x13 & Surround a 3-stone corner group on 13x13 & All 3 captured together & Matched expected (All 3 captured together); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (orthogonal BFS)} & Pass \\
+\hline
+\texttt{C3-06} & [Special] Verify: Both White groups captured (2 stones) & Multi-stone group configuration on 9x9/13x13 & One Black move takes the last liberty of two separate White stones & Both White groups captured (2 stones) & Matched expected (Both White groups captured (2 stones)); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (orthogonal BFS)} & Pass \\
+\hline
+\texttt{C3-07} & [Special] Verify: Black captured, White stone is not merged and stays & Multi-stone group configuration on 9x9/13x13 & Black stone next to a White stone is surrounded & Black captured, White stone is not merged and stays & Matched expected (Black captured, White stone is not merged and stays); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (orthogonal BFS)} & Pass \\
+\hline
+\texttt{C3-08} & [Boundary] Verify: Returns empty lists & Multi-stone group configuration on 9x9/13x13 & get\_captured\_stones on a group that has liberties & Returns empty lists & Matched expected (Returns empty lists); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (orthogonal BFS)} & Pass \\
+\hline
+\texttt{C3-09} & [Boundary] Verify: All 4 captured together & Multi-stone group configuration on 9x9/13x13 & Surround a 4-stone zigzag group (0,0),(0,1),(1,1),(1,2) & All 4 captured together & Matched expected (All 4 captured together); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (orthogonal BFS)} & Pass \\
+\hline
+\texttt{C3-10} & [Boundary] Verify: Whole chain stays alive & Multi-stone group configuration on 9x9/13x13 & 3-stone chain where only the end stone touches an empty point & Whole chain stays alive & Matched expected (Whole chain stays alive); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (orthogonal BFS)} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Core] Liberty detection and counting (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{C4-01} & [Normal] Verify: Stone is still on the board & Stone/group positioned at center, edge, or corner & Center stone (4 liberties), White fills 3 of them & Stone is still on the board & Matched expected (Stone is still on the board); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (BFS liberty scan)} & Pass \\
+\hline
+\texttt{C4-02} & [Special] Verify: Stone is captured & Stone/group positioned at center, edge, or corner & White fills the 4th liberty of the center stone & Stone is captured & Matched expected (Stone is captured); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (BFS liberty scan)} & Pass \\
+\hline
+\texttt{C4-03} & [Boundary] Verify: Alive after 2 fills, captured after 3 & Stone/group positioned at center, edge, or corner & Edge stone (0,4) has 3 liberties & Alive after 2 fills, captured after 3 & Matched expected (Alive after 2 fills, captured after 3); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (BFS liberty scan)} & Pass \\
+\hline
+\texttt{C4-04} & [Boundary] Verify: Alive after 1 fill, captured after 2 & Stone/group positioned at center, edge, or corner & Corner stone (0,0) has 2 liberties & Alive after 1 fill, captured after 2 & Matched expected (Alive after 1 fill, captured after 2); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (BFS liberty scan)} & Pass \\
+\hline
+\texttt{C4-05} & [Special] Verify: Alive after 5 fills, captured after 6 & Stone/group positioned at center, edge, or corner & 2-stone group has 6 liberties & Alive after 5 fills, captured after 6 & Matched expected (Alive after 5 fills, captured after 6); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (BFS liberty scan)} & Pass \\
+\hline
+\texttt{C4-06} & [Invalid] Verify: Group is alive (eye is a liberty) & Stone/group positioned at center, edge, or corner & Corner group with one inside eye at (0,0), all outside liberties filled & Group is alive (eye is a liberty) & Matched expected (Group is alive (eye is a liberty)); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (BFS liberty scan)} & Pass \\
+\hline
+\texttt{C4-07} & [Boundary] Verify: Not captured until the last liberty is filled & Stone/group positioned at center, edge, or corner & Stone in atari (1 liberty left) & Not captured until the last liberty is filled & Matched expected (Not captured until the last liberty is filled); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (BFS liberty scan)} & Pass \\
+\hline
+\texttt{C4-08} & [Special] Verify: Black stone survives after capturing & Stone/group positioned at center, edge, or corner & Black stone with 0 liberties captures and gains a liberty (Ko shape) & Black stone survives after capturing & Matched expected (Black stone survives after capturing); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (BFS liberty scan)} & Pass \\
+\hline
+\texttt{C4-09} & [Boundary] Verify: Captured after (8,3),(8,5),(7,4) are filled & Stone/group positioned at center, edge, or corner & Bottom edge stone (8,4) on 9x9 has 3 liberties & Captured after (8,3),(8,5),(7,4) are filled & Matched expected (Captured after (8,3),(8,5),(7,4) are filled); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (BFS liberty scan)} & Pass \\
+\hline
+\texttt{C4-10} & [Boundary] Verify: Captured after (18,17),(17,18) are filled & Stone/group positioned at center, edge, or corner & Corner stone on 19x19 (18,18) & Captured after (18,17),(17,18) are filled & Matched expected (Captured after (18,17),(17,18) are filled); verified by logic\_tests.cpp & \texttt{get\_captured\_stones() (BFS liberty scan)} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Core] Stone capturing (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{C5-01} & [Boundary] Verify: Captured point becomes empty & Opponent stone/group with 1 liberty remaining & White surrounds a Black stone at the center & Captured point becomes empty & Matched expected (Captured point becomes empty); verified by logic\_tests.cpp & \texttt{get\_captured\_stones(), add\_move(), Board::play\_move()} & Pass \\
+\hline
+\texttt{C5-02} & [Special] Verify: Black capture counter = 1 & Opponent stone/group with 1 liberty remaining & Black captures one White stone & Black capture counter = 1 & Matched expected (Black capture counter = 1); verified by logic\_tests.cpp & \texttt{get\_captured\_stones(), add\_move(), Board::play\_move()} & Pass \\
+\hline
+\texttt{C5-03} & [Special] Verify: White capture counter = 1 & Opponent stone/group with 1 liberty remaining & White captures one Black stone & White capture counter = 1 & Matched expected (White capture counter = 1); verified by logic\_tests.cpp & \texttt{get\_captured\_stones(), add\_move(), Board::play\_move()} & Pass \\
+\hline
+\texttt{C5-04} & [Boundary] Verify: Edge stone removed & Opponent stone/group with 1 liberty remaining & Capture a stone on the edge & Edge stone removed & Matched expected (Edge stone removed); verified by logic\_tests.cpp & \texttt{get\_captured\_stones(), add\_move(), Board::play\_move()} & Pass \\
+\hline
+\texttt{C5-05} & [Boundary] Verify: Corner stone removed & Opponent stone/group with 1 liberty remaining & Capture a stone in the corner & Corner stone removed & Matched expected (Corner stone removed); verified by logic\_tests.cpp & \texttt{get\_captured\_stones(), add\_move(), Board::play\_move()} & Pass \\
+\hline
+\texttt{C5-06} & [Special] Verify: 3 stones captured, White counter = 3 & Opponent stone/group with 1 liberty remaining & White plays inside the only eye of a 3-stone Black group & 3 stones captured, White counter = 3 & Matched expected (3 stones captured, White counter = 3); verified by logic\_tests.cpp & \texttt{get\_captured\_stones(), add\_move(), Board::play\_move()} & Pass \\
+\hline
+\texttt{C5-07} & [Special] Verify: Move is legal & Opponent stone/group with 1 liberty remaining & After a capture, White plays on the captured point & Move is legal & Matched expected (Move is legal); verified by logic\_tests.cpp & \texttt{get\_captured\_stones(), add\_move(), Board::play\_move()} & Pass \\
+\hline
+\texttt{C5-08} & [Special] Verify: Only the White stone is removed, all Black stones stay & Opponent stone/group with 1 liberty remaining & Black captures in the Ko shape & Only the White stone is removed, all Black stones stay & Matched expected (Only the White stone is removed, all Black stones stay); verified by logic\_tests.cpp & \texttt{get\_captured\_stones(), add\_move(), Board::play\_move()} & Pass \\
+\hline
+\texttt{C5-09} & [Boundary] Verify: Stone removed, counter = 1 & Opponent stone/group with 1 liberty remaining & Capture in the corner of a 19x19 board (18,18) & Stone removed, counter = 1 & Matched expected (Stone removed, counter = 1); verified by logic\_tests.cpp & \texttt{get\_captured\_stones(), add\_move(), Board::play\_move()} & Pass \\
+\hline
+\texttt{C5-10} & [Special] Verify: Black capture counter = 2 & Opponent stone/group with 1 liberty remaining & Black captures two times in different places & Black capture counter = 2 & Matched expected (Black capture counter = 2); verified by logic\_tests.cpp & \texttt{get\_captured\_stones(), add\_move(), Board::play\_move()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Core] Suicide rule (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{C6-01} & [Invalid] Verify: Rejected & Surrounded intersection / eye configuration & Black plays into a center point surrounded by White & Rejected & Matched expected (Rejected); verified by logic\_tests.cpp & \texttt{add\_move(), get\_captured\_stones(), Board::undo\_move()} & Pass \\
+\hline
+\texttt{C6-02} & [Invalid] Verify: Rejected & Surrounded intersection / eye configuration & Black plays into a corner point surrounded by White & Rejected & Matched expected (Rejected); verified by logic\_tests.cpp & \texttt{add\_move(), get\_captured\_stones(), Board::undo\_move()} & Pass \\
+\hline
+\texttt{C6-03} & [Invalid] Verify: Rejected & Surrounded intersection / eye configuration & Black plays into an edge point surrounded by White & Rejected & Matched expected (Rejected); verified by logic\_tests.cpp & \texttt{add\_move(), get\_captured\_stones(), Board::undo\_move()} & Pass \\
+\hline
+\texttt{C6-04} & [Invalid] Verify: Rejected & Surrounded intersection / eye configuration & Black fills the last liberty of its own group & Rejected & Matched expected (Rejected); verified by logic\_tests.cpp & \texttt{add\_move(), get\_captured\_stones(), Board::undo\_move()} & Pass \\
+\hline
+\texttt{C6-05} & [Invalid] Verify: Rejected & Surrounded intersection / eye configuration & White plays into a point surrounded by Black & Rejected & Matched expected (Rejected); verified by logic\_tests.cpp & \texttt{add\_move(), get\_captured\_stones(), Board::undo\_move()} & Pass \\
+\hline
+\texttt{C6-06} & [Invalid] Verify: Allowed (not suicide) & Surrounded intersection / eye configuration & Move with 0 liberties that captures opponent stones & Allowed (not suicide) & Matched expected (Allowed (not suicide)); verified by logic\_tests.cpp & \texttt{add\_move(), get\_captured\_stones(), Board::undo\_move()} & Pass \\
+\hline
+\texttt{C6-07} & [Special] Verify: Allowed because it captures & Surrounded intersection / eye configuration & White plays into the eye of a Black group that has no other liberty & Allowed because it captures & Matched expected (Allowed because it captures); verified by logic\_tests.cpp & \texttt{add\_move(), get\_captured\_stones(), Board::undo\_move()} & Pass \\
+\hline
+\texttt{C6-08} & [Invalid] Verify: Board and turn are unchanged & Surrounded intersection / eye configuration & After a rejected suicide (check board and turn) & Board and turn are unchanged & Matched expected (Board and turn are unchanged); verified by logic\_tests.cpp & \texttt{add\_move(), get\_captured\_stones(), Board::undo\_move()} & Pass \\
+\hline
+\texttt{C6-09} & [Invalid] Verify: Capture counters are unchanged & Surrounded intersection / eye configuration & After a rejected suicide (check capture counters) & Capture counters are unchanged & Matched expected (Capture counters are unchanged); verified by logic\_tests.cpp & \texttt{add\_move(), get\_captured\_stones(), Board::undo\_move()} & Pass \\
+\hline
+\texttt{C6-10} & [Boundary] Verify: Allowed & Surrounded intersection / eye configuration & Self-atari move (group left with 1 liberty) & Allowed & Matched expected (Allowed); verified by logic\_tests.cpp & \texttt{add\_move(), get\_captured\_stones(), Board::undo\_move()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Core] Ko rule (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{C7-01} & [Special] Verify: Allowed & Standard 9x9/19x19 Ko shape (rows 3-5, cols 0-3) & Black takes the Ko for the first time & Allowed & Matched expected (Allowed); verified by logic\_tests.cpp & \texttt{ZobristHash::update\_hash(), Board::check\_existed\_state(), check\_ko\_rule()} & Pass \\
+\hline
+\texttt{C7-02} & [Invalid] Verify: place\_stone returns false & Standard 9x9/19x19 Ko shape (rows 3-5, cols 0-3) & White tries to retake the Ko immediately & place\_stone returns false & Matched expected (place\_stone returns false); verified by logic\_tests.cpp & \texttt{ZobristHash::update\_hash(), Board::check\_existed\_state(), check\_ko\_rule()} & Pass \\
+\hline
+\texttt{C7-03} & [Normal] Verify: Retake is allowed & Standard 9x9/19x19 Ko shape (rows 3-5, cols 0-3) & White plays elsewhere, Black answers, White retakes & Retake is allowed & Matched expected (Retake is allowed); verified by logic\_tests.cpp & \texttt{ZobristHash::update\_hash(), Board::check\_existed\_state(), check\_ko\_rule()} & Pass \\
+\hline
+\texttt{C7-04} & [Special] Verify: Returns the forbidden point (4,1) & Standard 9x9/19x19 Ko shape (rows 3-5, cols 0-3) & check\_ko\_rule right after the Ko capture & Returns the forbidden point (4,1) & Matched expected (Returns the forbidden point (4,1)); verified by logic\_tests.cpp & \texttt{ZobristHash::update\_hash(), Board::check\_existed\_state(), check\_ko\_rule()} & Pass \\
+\hline
+\texttt{C7-05} & [Invalid] Verify: Returns (-1,-1) & Normal 9x9 board with 2 moves & check\_ko\_rule on a normal board & Returns (-1,-1) & Matched expected (Returns (-1,-1)); verified by logic\_tests.cpp & \texttt{ZobristHash::update\_hash(), Board::check\_existed\_state(), check\_ko\_rule()} & Pass \\
+\hline
+\texttt{C7-06} & [Invalid] Verify: Board, turn and counters unchanged & Standard 9x9/19x19 Ko shape (rows 3-5, cols 0-3) & Rejected Ko retake & Board, turn and counters unchanged & Matched expected (Board, turn and counters unchanged); verified by logic\_tests.cpp & \texttt{ZobristHash::update\_hash(), Board::check\_existed\_state(), check\_ko\_rule()} & Pass \\
+\hline
+\texttt{C7-07} & [Special] Verify: Board identical before and after & Standard 9x9/19x19 Ko shape (rows 3-5, cols 0-3) & check\_ko\_rule does not change the board & Board identical before and after & Matched expected (Board identical before and after); verified by logic\_tests.cpp & \texttt{ZobristHash::update\_hash(), Board::check\_existed\_state(), check\_ko\_rule()} & Pass \\
+\hline
+\texttt{C7-08} & [Invalid] Verify: Immediate retake rejected & Standard 9x9/19x19 Ko shape (rows 3-5, cols 0-3) & Ko shape on a 19x19 board (same shape, different size) & Immediate retake rejected & Matched expected (Immediate retake rejected); verified by logic\_tests.cpp & \texttt{ZobristHash::update\_hash(), Board::check\_existed\_state(), check\_ko\_rule()} & Pass \\
+\hline
+\texttt{C7-09} & [Special] Verify: That move is legal (Ko only blocks one point) & Standard 9x9/19x19 Ko shape (rows 3-5, cols 0-3) & After the Ko capture, White plays elsewhere & That move is legal (Ko only blocks one point) & Matched expected (That move is legal (Ko only blocks one point)); verified by logic\_tests.cpp & \texttt{ZobristHash::update\_hash(), Board::check\_existed\_state(), check\_ko\_rule()} & Pass \\
+\hline
+\texttt{C7-10} & [Invalid] Verify: Retake still rejected after loading & Standard 9x9/19x19 Ko shape (rows 3-5, cols 0-3) & Save right after the Ko capture, load it, then retake & Retake still rejected after loading & Matched expected (Retake still rejected after loading); verified by logic\_tests.cpp & \texttt{ZobristHash::update\_hash(), Board::check\_existed\_state(), check\_ko\_rule()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Core] Passing and game termination after two consecutive passes (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{C8-01} & [Special] Verify: Pass = 1, game continues & 9x9 board (PvP or PvE Easy) & Black presses Pass once & Pass = 1, game continues & Matched expected (Pass = 1, game continues); verified by logic\_tests.cpp & \texttt{Board::pass\_turn(), Board::get\_pass(), main() loop} & Pass \\
+\hline
+\texttt{C8-02} & [Special] Verify: Pass = 2 (game over) & 9x9 board (PvP or PvE Easy) & Black passes, then White passes & Pass = 2 (game over) & Matched expected (Pass = 2 (game over)); verified by logic\_tests.cpp & \texttt{Board::pass\_turn(), Board::get\_pass(), main() loop} & Pass \\
+\hline
+\texttt{C8-03} & [Special] Verify: Pass counter reset to 0 & 9x9 board (PvP or PvE Easy) & Black passes, White places a stone & Pass counter reset to 0 & Matched expected (Pass counter reset to 0); verified by logic\_tests.cpp & \texttt{Board::pass\_turn(), Board::get\_pass(), main() loop} & Pass \\
+\hline
+\texttt{C8-04} & [Special] Verify: Pass = 1 (not two in a row, game continues) & 9x9 board (PvP or PvE Easy) & Pass, stone, Pass & Pass = 1 (not two in a row, game continues) & Matched expected (Pass = 1 (not two in a row, game continues)); verified by logic\_tests.cpp & \texttt{Board::pass\_turn(), Board::get\_pass(), main() loop} & Pass \\
+\hline
+\texttt{C8-05} & [Special] Verify: It becomes White's turn & 9x9 board (PvP or PvE Easy) & Black passes & It becomes White's turn & Matched expected (It becomes White's turn); verified by logic\_tests.cpp & \texttt{Board::pass\_turn(), Board::get\_pass(), main() loop} & Pass \\
+\hline
+\texttt{C8-06} & [Special] Verify: Pass counter back to 0, Black's turn again & 9x9 board (PvP or PvE Easy) & Pass, then Undo & Pass counter back to 0, Black's turn again & Matched expected (Pass counter back to 0, Black's turn again); verified by logic\_tests.cpp & \texttt{Board::pass\_turn(), Board::get\_pass(), main() loop} & Pass \\
+\hline
+\texttt{C8-07} & [Special] Verify: Stones and captures unchanged & 9x9 board (PvP or PvE Easy) & Pass with stones on the board & Stones and captures unchanged & Matched expected (Stones and captures unchanged); verified by logic\_tests.cpp & \texttt{Board::pass\_turn(), Board::get\_pass(), main() loop} & Pass \\
+\hline
+\texttt{C8-08} & [Special] Verify: AI also passes, pass = 2 & 9x9 board (PvP or PvE Easy) & PvE: human passes, AI (White, Easy) is ahead by Komi & AI also passes, pass = 2 & Matched expected (AI also passes, pass = 2); verified by logic\_tests.cpp & \texttt{Board::pass\_turn(), Board::get\_pass(), main() loop} & Pass \\
+\hline
+\texttt{C8-09} & [Special] Verify: Loaded pass = 2 (game opens as finished) & 9x9 board (PvP or PvE Easy) & Save a finished game (pass = 2), then load & Loaded pass = 2 (game opens as finished) & Matched expected (Loaded pass = 2 (game opens as finished)); verified by logic\_tests.cpp & \texttt{Board::pass\_turn(), Board::get\_pass(), main() loop} & Pass \\
+\hline
+\texttt{C8-10} & [Special] Verify double pass in UI transitions to GAMEOVER modal & Active PLAYING match & Click Pass twice consecutively & Switches to GAMEOVER, plays SFX::END, shows winner & GAMEOVER modal displayed with scores and winner & \texttt{main(), UI::draw\_ending(), Audio::play(SFX::END)} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Advanced] Undo (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{A1-01} & [Normal] Verify: Stone removed, Black's turn again & 9x9 board with move history & Black plays (4,4), then Undo & Stone removed, Black's turn again & Matched expected (Stone removed, Black's turn again); verified by logic\_tests.cpp & \texttt{Board::undo\_move(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A1-02} & [Boundary] Verify: Nothing happens, no crash & Empty 9x9 board (empty move\_list) & Undo on a new board (no moves) & Nothing happens, no crash & Matched expected (Nothing happens, no crash); verified by logic\_tests.cpp & \texttt{Board::undo\_move(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A1-03} & [Special] Verify: Captured stone comes back & 9x9 board with move history & Undo a capturing move (check board stones) & Captured stone comes back & Matched expected (Captured stone comes back); verified by logic\_tests.cpp & \texttt{Board::undo\_move(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A1-04} & [Special] Verify: Capture counter goes back to 0 & 9x9 board with move history & Undo a capturing move (check capture counter) & Capture counter goes back to 0 & Matched expected (Capture counter goes back to 0); verified by logic\_tests.cpp & \texttt{Board::undo\_move(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A1-05} & [Special] Verify: Pass counter and turn restored & 9x9 board with move history & Undo a Pass & Pass counter and turn restored & Matched expected (Pass counter and turn restored); verified by logic\_tests.cpp & \texttt{Board::undo\_move(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A1-06} & [Boundary] Verify: Board empty, Black's turn & 9x9 board with move history & Play 5 moves, Undo 5 times & Board empty, Black's turn & Matched expected (Board empty, Black's turn); verified by logic\_tests.cpp & \texttt{Board::undo\_move(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A1-07} & [Special] Verify: Both stones removed, human's turn & 9x9 board with move history & PvE: human and AI moved, press Undo (undo 2 moves) & Both stones removed, human's turn & Matched expected (Both stones removed, human's turn); verified by logic\_tests.cpp & \texttt{Board::undo\_move(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A1-08} & [Normal] Verify: Redo is no longer possible & 9x9 board with move history & Undo, then play a different move & Redo is no longer possible & Matched expected (Redo is no longer possible); verified by logic\_tests.cpp & \texttt{Board::undo\_move(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A1-09} & [Special] Verify: Taking the Ko again is legal & 9x9 board with move history & Undo the Ko capture, then take it again & Taking the Ko again is legal & Matched expected (Taking the Ko again is legal); verified by logic\_tests.cpp & \texttt{Board::undo\_move(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A1-10} & [Special] Verify: Turn is not changed, nothing to redo & 9x9 board with move history & Internal undo (by\_player = false, used by AI search) & Turn is not changed, nothing to redo & Matched expected (Turn is not changed, nothing to redo); verified by logic\_tests.cpp & \texttt{Board::undo\_move(), UI::handle\_option\_click()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Advanced] Redo (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{A2-01} & [Normal] Verify: Stone is back & 9x9 board after Undo & Play, Undo, then Redo (check stone restored) & Stone is back & Matched expected (Stone is back); verified by logic\_tests.cpp & \texttt{Board::redo\_move(), Board::clear\_undo\_list()} & Pass \\
+\hline
+\texttt{A2-02} & [Normal] Verify: Turn is White again & 9x9 board after Undo & Play, Undo, then Redo (check active turn) & Turn is White again & Matched expected (Turn is White again); verified by logic\_tests.cpp & \texttt{Board::redo\_move(), Board::clear\_undo\_list()} & Pass \\
+\hline
+\texttt{A2-03} & [Special] Verify: Stone captured again, counter = 1 & 9x9 board after Undo & Undo then Redo a capturing move & Stone captured again, counter = 1 & Matched expected (Stone captured again, counter = 1); verified by logic\_tests.cpp & \texttt{Board::redo\_move(), Board::clear\_undo\_list()} & Pass \\
+\hline
+\texttt{A2-04} & [Boundary] Verify: Nothing happens & 9x9 board with 1 move, empty undo\_list & Redo without any Undo & Nothing happens & Matched expected (Nothing happens); verified by logic\_tests.cpp & \texttt{Board::redo\_move(), Board::clear\_undo\_list()} & Pass \\
+\hline
+\texttt{A2-05} & [Normal] Verify: Board identical to before the undos & 9x9 board after Undo & Play 6 moves, Undo 6, Redo 6 & Board identical to before the undos & Matched expected (Board identical to before the undos); verified by logic\_tests.cpp & \texttt{Board::redo\_move(), Board::clear\_undo\_list()} & Pass \\
+\hline
+\texttt{A2-06} & [Special] Verify: Pass counter = 1 again & 9x9 board after Undo & Pass, Undo, Redo & Pass counter = 1 again & Matched expected (Pass counter = 1 again); verified by logic\_tests.cpp & \texttt{Board::redo\_move(), Board::clear\_undo\_list()} & Pass \\
+\hline
+\texttt{A2-07} & [Normal] Verify: Old move is not restored & 9x9 board after Undo & Undo, play a new move, then Redo & Old move is not restored & Matched expected (Old move is not restored); verified by logic\_tests.cpp & \texttt{Board::redo\_move(), Board::clear\_undo\_list()} & Pass \\
+\hline
+\texttt{A2-08} & [Special] Verify: Both stones restored, human's turn & 9x9 board after Undo & PvE: Undo (2 moves), then Redo (2 moves) & Both stones restored, human's turn & Matched expected (Both stones restored, human's turn); verified by logic\_tests.cpp & \texttt{Board::redo\_move(), Board::clear\_undo\_list()} & Pass \\
+\hline
+\texttt{A2-09} & [Special] Verify: Pass counter is 0 after redoing the stone & 9x9 board after Undo & Pass, stone, Undo stone, Redo stone & Pass counter is 0 after redoing the stone & Matched expected (Pass counter is 0 after redoing the stone); verified by logic\_tests.cpp & \texttt{Board::redo\_move(), Board::clear\_undo\_list()} & Pass \\
+\hline
+\texttt{A2-10} & [Normal] Verify: Nothing happens (history cleared) & 9x9 board after Undo & Undo, Reset, then Redo & Nothing happens (history cleared) & Matched expected (Nothing happens (history cleared)); verified by logic\_tests.cpp & \texttt{Board::redo\_move(), Board::clear\_undo\_list()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Advanced] AI opponent (Easy, Medium, Hard) (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{A3-01} & [Boundary] Verify: Returns a legal point inside the board & 9x9/19x19 board on White (AI) turn & Easy AI (White) on a 9x9 board after Black's first move & Returns a legal point inside the board & Matched expected (Returns a legal point inside the board); verified by logic\_tests.cpp & \texttt{cpu\_play(), easy\_play(), medium\_play(), hard\_play()} & Pass \\
+\hline
+\texttt{A3-02} & [Boundary] Verify: Returns a legal point & 9x9/19x19 board on White (AI) turn & Medium AI (White) on 9x9 after Black's first move & Returns a legal point & Matched expected (Returns a legal point); verified by logic\_tests.cpp & \texttt{cpu\_play(), easy\_play(), medium\_play(), hard\_play()} & Pass \\
+\hline
+\texttt{A3-03} & [Boundary] Verify: Returns a legal point & 9x9/19x19 board on White (AI) turn & Hard AI (White) on 9x9 after Black's first move & Returns a legal point & Matched expected (Returns a legal point); verified by logic\_tests.cpp & \texttt{cpu\_play(), easy\_play(), medium\_play(), hard\_play()} & Pass \\
+\hline
+\texttt{A3-04} & [Boundary] Verify: Answers in under 1.5 seconds & 9x9/19x19 board on White (AI) turn & Hard AI on a 19x19 board with 6 stones & Answers in under 1.5 seconds & Matched expected (Answers in under 1.5 seconds); verified by logic\_tests.cpp & \texttt{cpu\_play(), easy\_play(), medium\_play(), hard\_play()} & Pass \\
+\hline
+\texttt{A3-05} & [Boundary] Verify: Never fills its own eye & 9x9/19x19 board on White (AI) turn & Easy AI (White) has a real eye at (0,0); run it 30 times & Never fills its own eye & Matched expected (Never fills its own eye); verified by logic\_tests.cpp & \texttt{cpu\_play(), easy\_play(), medium\_play(), hard\_play()} & Pass \\
+\hline
+\texttt{A3-06} & [Boundary] Verify: Medium captures it every time & 9x9/19x19 board on White (AI) turn & Black stone in atari, Medium AI (White) to move; run 10 times & Medium captures it every time & Matched expected (Medium captures it every time); verified by logic\_tests.cpp & \texttt{cpu\_play(), easy\_play(), medium\_play(), hard\_play()} & Pass \\
+\hline
+\texttt{A3-07} & [Boundary] Verify: Hard captures it at (4,5) & 9x9/19x19 board on White (AI) turn & Black stone in atari, Hard AI (White) to move & Hard captures it at (4,5) & Matched expected (Hard captures it at (4,5)); verified by logic\_tests.cpp & \texttt{cpu\_play(), easy\_play(), medium\_play(), hard\_play()} & Pass \\
+\hline
+\texttt{A3-08} & [Special] Verify: AI plays a stone, does not pass & 9x9/19x19 board on White (AI) turn & Early game, human has not passed (Hard AI) & AI plays a stone, does not pass & Matched expected (AI plays a stone, does not pass); verified by logic\_tests.cpp & \texttt{cpu\_play(), easy\_play(), medium\_play(), hard\_play()} & Pass \\
+\hline
+\texttt{A3-09} & [Special] Verify: All three levels pass to end the game & 9x9/19x19 board on White (AI) turn & Human passes while AI is ahead (Easy, Medium, Hard) & All three levels pass to end the game & Matched expected (All three levels pass to end the game); verified by logic\_tests.cpp & \texttt{cpu\_play(), easy\_play(), medium\_play(), hard\_play()} & Pass \\
+\hline
+\texttt{A3-10} & [Special] Verify: Board, turn and pass are not changed by the AI search & 9x9/19x19 board on White (AI) turn & cpu\_play returns a normal move & Board, turn and pass are not changed by the AI search & Matched expected (Board, turn and pass are not changed by the AI search); verified by logic\_tests.cpp & \texttt{cpu\_play(), easy\_play(), medium\_play(), hard\_play()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Advanced] Scoring and winner determination (territory, captures, komi) (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{A4-01} & [Boundary] Verify: Black 0, White 6.5 (Komi) $\rightarrow$ White wins & 9x9/13x13 board with walls/captures & Score an empty 9x9 board & Black 0, White 6.5 (Komi) $\rightarrow$ White wins & Matched expected (Black 0, White 6.5 (Komi) $\rightarrow$ White wins); verified by logic\_tests.cpp & \texttt{scoring(), UI::draw\_ending()} & Pass \\
+\hline
+\texttt{A4-02} & [Normal] Verify: Black 27, White 27 + 6.5 = 33.5 & 9x9/13x13 board with walls/captures & Black wall on column 3, White wall on column 5 & Black 27, White 27 + 6.5 = 33.5 & Matched expected (Black 27, White 27 + 6.5 = 33.5); verified by logic\_tests.cpp & \texttt{scoring(), UI::draw\_ending()} & Pass \\
+\hline
+\texttt{A4-03} & [Boundary] Verify: Black = 79 territory + 1 capture = 80 & 9x9/13x13 board with walls/captures & Black captures 1 stone in the corner, rest of board empty & Black = 79 territory + 1 capture = 80 & Matched expected (Black = 79 territory + 1 capture = 80); verified by logic\_tests.cpp & \texttt{scoring(), UI::draw\_ending()} & Pass \\
+\hline
+\texttt{A4-04} & [Boundary] Verify: Komi 6.5 is given only to White & 9x9/13x13 board with walls/captures & Komi check on an empty 13x13 board & Komi 6.5 is given only to White & Matched expected (Komi 6.5 is given only to White); verified by logic\_tests.cpp & \texttt{scoring(), UI::draw\_ending()} & Pass \\
+\hline
+\texttt{A4-05} & [Boundary] Verify: Neutral point (dame) gives 0 points & 9x9/13x13 board with walls/captures & Empty column 4 touches both colors (A4-02 board) & Neutral point (dame) gives 0 points & Matched expected (Neutral point (dame) gives 0 points); verified by logic\_tests.cpp & \texttt{scoring(), UI::draw\_ending()} & Pass \\
+\hline
+\texttt{A4-06} & [Boundary] Verify: Region is not counted for anyone & 9x9/13x13 board with walls/captures & One empty region touching both Black and White stones & Region is not counted for anyone & Matched expected (Region is not counted for anyone); verified by logic\_tests.cpp & \texttt{scoring(), UI::draw\_ending()} & Pass \\
+\hline
+\texttt{A4-07} & [Normal] Verify: Black 45 > White 15.5 $\rightarrow$ Black wins & 9x9/13x13 board with walls/captures & Black wall on column 5, White wall on column 7 & Black 45 > White 15.5 $\rightarrow$ Black wins & Matched expected (Black 45 > White 15.5 $\rightarrow$ Black wins); verified by logic\_tests.cpp & \texttt{scoring(), UI::draw\_ending()} & Pass \\
+\hline
+\texttt{A4-08} & [Normal] Verify: Score difference always ends in .5 (no draw) & 9x9/13x13 board with walls/captures & Check 3 different boards & Score difference always ends in .5 (no draw) & Matched expected (Score difference always ends in .5 (no draw)); verified by logic\_tests.cpp & \texttt{scoring(), UI::draw\_ending()} & Pass \\
+\hline
+\texttt{A4-09} & [Boundary] Verify: Black = 156 territory & 9x9/13x13 board with walls/captures & 13x13 board with a Black wall on column 6 & Black = 156 territory & Matched expected (Black = 156 territory); verified by logic\_tests.cpp & \texttt{scoring(), UI::draw\_ending()} & Pass \\
+\hline
+\texttt{A4-10} & [Boundary] Verify: White = 79 + 1 + 6.5 = 86.5 & 9x9/13x13 board with walls/captures & White captures 1 stone in the corner, rest of board empty & White = 79 + 1 + 6.5 = 86.5 & Matched expected (White = 79 + 1 + 6.5 = 86.5); verified by logic\_tests.cpp & \texttt{scoring(), UI::draw\_ending()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Advanced] Saving games (slots, overwrite, persistence) (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{A5-01} & [Normal] Verify: save\_game returns true and the file exists & 9x9 board with active match state & Save a game to a new file & save\_game returns true and the file exists & Matched expected (save\_game returns true and the file exists); verified by logic\_tests.cpp & \texttt{Board::save\_game(), to\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A5-02} & [Invalid] Verify: Folder is created and file is saved & 9x9 board with active match state & Save into a folder that does not exist yet & Folder is created and file is saved & Matched expected (Folder is created and file is saved); verified by logic\_tests.cpp & \texttt{Board::save\_game(), to\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A5-03} & [Normal] Verify: Contains all fields (size, mode, turn, grid, history, timers...) & 9x9 board with active match state & Open the saved JSON file & Contains all fields (size, mode, turn, grid, history, timers...) & Matched expected (Contains all fields (size, mode, turn, grid, history, timers...)); verified by logic\_tests.cpp & \texttt{Board::save\_game(), to\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A5-04} & [Special] Verify: Loading gives state B & 9x9 board with active match state & Save state A, then overwrite the same file with state B & Loading gives state B & Matched expected (Loading gives state B); verified by logic\_tests.cpp & \texttt{Board::save\_game(), to\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A5-05} & [Special] Verify: Capture counters are written in the file & 9x9 board with active match state & Save a game in the middle with captures & Capture counters are written in the file & Matched expected (Capture counters are written in the file); verified by logic\_tests.cpp & \texttt{Board::save\_game(), to\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A5-06} & [Special] Verify: Mode and difficulty are written in the file & 9x9 board with active match state & Save a PvE Hard game & Mode and difficulty are written in the file & Matched expected (Mode and difficulty are written in the file); verified by logic\_tests.cpp & \texttt{Board::save\_game(), to\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A5-07} & [Normal] Verify: Redo list is also saved (redo works after loading) & 9x9 board with active match state & Save after an Undo & Redo list is also saved (redo works after loading) & Matched expected (Redo list is also saved (redo works after loading)); verified by logic\_tests.cpp & \texttt{Board::save\_game(), to\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A5-08} & [Normal] Verify: Each slot keeps its own game & 9x9 board with active match state & Save 3 different games to slot\_1, slot\_2, slot\_3 & Each slot keeps its own game & Matched expected (Each slot keeps its own game); verified by logic\_tests.cpp & \texttt{Board::save\_game(), to\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A5-09} & [Boundary] Verify canceling overwrite keeps existing save slot intact & saves/slot\_1.json already exists & Click Save $\rightarrow$ Slot 1 $\rightarrow$ Cancel & Prompt closes; slot\_1.json content remains unchanged & Overwrite canceled; original slot\_1.json preserved & \texttt{UI::handle\_option\_click(), UI::draw\_saving()} & Pass \\
+\hline
+\texttt{A5-10} & [Special] Verify confirming overwrite replaces existing save slot & saves/slot\_1.json exists with old game & Click Save $\rightarrow$ Slot 1 $\rightarrow$ Overwrite & Overwrites slot\_1.json, plays SFX::POSITIVE, returns to PLAYING & Slot 1 overwritten and returned to PLAYING & \texttt{UI::handle\_option\_click(), Board::save\_game()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\subsection{[Advanced] Loading games (state restoration, invalid files) (10 cases)}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{longtable}{|p{1.2cm}|p{3.6cm}|p{3.0cm}|p{3.5cm}|p{3.5cm}|p{3.6cm}|p{3.3cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Test Objective} & \textbf{Initial State} & \textbf{Test Input} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Related Function(s)} & \textbf{Status} \\
+\hline
+\endhead
+\hline
+\endfoot
+\texttt{A6-01} & [Normal] Verify: Stones are in the same places & Saved JSON file or invalid/missing file path & Load a saved game & Stones are in the same places & Matched expected (Stones are in the same places); verified by logic\_tests.cpp & \texttt{Board::load\_game(), from\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A6-02} & [Special] Verify: Turn = White, pass = 1 & Saved JSON file or invalid/missing file path & Load a game saved on White's turn with pass = 1 & Turn = White, pass = 1 & Matched expected (Turn = White, pass = 1); verified by logic\_tests.cpp & \texttt{Board::load\_game(), from\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A6-03} & [Special] Verify: Capture counters restored & Saved JSON file or invalid/missing file path & Load a game with captures & Capture counters restored & Matched expected (Capture counters restored); verified by logic\_tests.cpp & \texttt{Board::load\_game(), from\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A6-04} & [Normal] Verify: Timers restored & Saved JSON file or invalid/missing file path & Load a game with timers & Timers restored & Matched expected (Timers restored); verified by logic\_tests.cpp & \texttt{Board::load\_game(), from\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A6-05} & [Boundary] Verify: Board size becomes 13 & Saved JSON file or invalid/missing file path & Load a 13x13 game into a 19x19 board & Board size becomes 13 & Matched expected (Board size becomes 13); verified by logic\_tests.cpp & \texttt{Board::load\_game(), from\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A6-06} & [Special] Verify: Mode = PvE, difficulty = Medium & Saved JSON file or invalid/missing file path & Load a PvE Medium game & Mode = PvE, difficulty = Medium & Matched expected (Mode = PvE, difficulty = Medium); verified by logic\_tests.cpp & \texttt{Board::load\_game(), from\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A6-07} & [Normal] Verify: Last move is undone (history restored) & Saved JSON file or invalid/missing file path & Load a game, then press Undo & Last move is undone (history restored) & Matched expected (Last move is undone (history restored)); verified by logic\_tests.cpp & \texttt{Board::load\_game(), from\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A6-08} & [Invalid] Verify: Returns false, board unchanged & Saved JSON file or invalid/missing file path & Load a file that does not exist & Returns false, board unchanged & Matched expected (Returns false, board unchanged); verified by logic\_tests.cpp & \texttt{Board::load\_game(), from\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A6-09} & [Invalid] Verify: Returns false (no crash) & Saved JSON file or invalid/missing file path & Load a corrupted file (not JSON) & Returns false (no crash) & Matched expected (Returns false (no crash)); verified by logic\_tests.cpp & \texttt{Board::load\_game(), from\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\texttt{A6-10} & [Invalid] Verify: Returns false, current game unchanged & Saved JSON file or invalid/missing file path & Load a JSON file with missing fields (like the UI: load into a copy) & Returns false, current game unchanged & Matched expected (Returns false, current game unchanged); verified by logic\_tests.cpp & \texttt{Board::load\_game(), from\_json(), UI::handle\_option\_click()} & Pass \\
+\hline
+\end{longtable}
+\end{center}
+
+\newpage
+\section{Test Evidence (Core Game Logic Program Outputs)}
+
+Per the specification, this section provides verbatim outputs generated directly by our compiled C++ engine (\texttt{tests/generate\_evidence.cpp}) for \textbf{three representative test cases per Core Game Logic feature} (24 outputs total), covering Normal, Invalid, and Boundary/Special cases and clearly displaying both the \textbf{Initial Board} and \textbf{Resulting Board} (\texttt{.} = empty, \texttt{X} = Black, \texttt{O} = White).
+
+\subsection{Stone Placement}
+\textbf{Evidence C1-01 (Normal Case):}
+\begin{lstlisting}
+Action: place_stone(4, 4) as Black on empty 9x9
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . . . .              4  . . X . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,4)=true, cell(4,4)='X', next_turn=2
+\end{lstlisting}
+\textbf{Evidence C1-02 (Invalid Case):}
+\begin{lstlisting}
+Action: place_stone(4, 4) as White on occupied cell
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . X . .              4  . . X . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,4)=false, cell(4,4)='X' (unchanged), turn=2
+\end{lstlisting}
+\textbf{Evidence C1-05 (Boundary Case):}
+\begin{lstlisting}
+Action: place_stone(0, 0) at top-left corner
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  . . . .                0  X . . .
+ 1  . . . .                1  . . . .
+ 2  . . . .                2  . . . .
+ 3  . . . .                3  . . . .
+Output: place_stone(0,0)=true, cell(0,0)='X', next_turn=2
+\end{lstlisting}
+\subsection{Move Validation}
+\textbf{Evidence C2-01 (Normal Case):}
+\begin{lstlisting}
+Action: add_move(board, Move(4, 4, BLACKSTONE))
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . . . .              4  . . X . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: return_code=0 (0=LEGAL), cell(4,4)='X'
+\end{lstlisting}
+\textbf{Evidence C2-03 (Invalid Case):}
+\begin{lstlisting}
+Action: add_move(board, Move(20, 20, BLACKSTONE)) out-of-bounds on 19x19
+INITIAL BOARD:            RESULTING BOARD:
+   15161718                  15161718
+15  . . . .               15  . . . .
+16  . . . .               16  . . . .
+17  . . . .               17  . . . .
+18  . . . .               18  . . . .
+Output: return_code=1 (1=INVALID), in_board(20,20)=false
+\end{lstlisting}
+\textbf{Evidence C2-07 (Special Case):}
+\begin{lstlisting}
+Action: add_move(board, Move(4, 2, BLACKSTONE)) zero-liberty capture
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 2  . . . . .              2  . . . . .
+ 3  . X O . .              3  . X O . .
+ 4  X O . O .              4  X . X O .
+ 5  . X O . .              5  . X O . .
+ 6  . . . . .              6  . . . . .
+Output: return_code=0 (0=LEGAL, capture-before-suicide), white_captured=1
+\end{lstlisting}
+\subsection{Connected Stone Detection}
+\textbf{Evidence C3-01 (Normal Case):}
+\begin{lstlisting}
+Action: White plays (4,6) closing last liberty of 2-stone Black group (4,4)-(4,5)
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6 7               2 3 4 5 6 7
+ 2  . . . . . .            2  . . . . . .
+ 3  . . O O . .            3  . . O O . .
+ 4  . O X X . .            4  . O . . O .
+ 5  . . O O . .            5  . . O O . .
+ 6  . . . . . .            6  . . . . . .
+Output: black_captured=2 (both (4,4) and (4,5) removed as one BFS component)
+\end{lstlisting}
+\textbf{Evidence C3-02 (Boundary/Non-Connected Case):}
+\begin{lstlisting}
+Action: White plays (5,4) capturing (4,4) while Black (5,5) is diagonal
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . O . .              3  . . O . .
+ 4  . O X O .              4  . O . O .
+ 5  . . . X .              5  . . O X .
+ 6  . . . . .              6  . . . . .
+Output: black_captured=1, cell(4,4)='.', cell(5,5)='X' (diagonal not connected)
+\end{lstlisting}
+\textbf{Evidence C3-06 (Special Case):}
+\begin{lstlisting}
+Action: Black plays (0,1) capturing two separate White groups (0,0) and (0,2)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 0  O . O X .              0  . X . X .
+ 1  X . X . .              1  X . X . .
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+Output: white_captured=2, cell(0,0)='.', cell(0,2)='.'
+\end{lstlisting}
+\subsection{Liberty Detection and Counting}
+\textbf{Evidence C4-01 (Normal Case):}
+\begin{lstlisting}
+Action: White plays (4,3) reducing Black (4,4) from 2 liberties to 1 (Atari)
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . O . .              3  . . O . .
+ 4  . . X . .              4  . O X . .
+ 5  . . O . .              5  . . O . .
+ 6  . . . . .              6  . . . . .
+Output: cell(4,4)='X' (alive, 1 liberty at (4,5)), black_captured=0
+\end{lstlisting}
+\textbf{Evidence C4-04 (Boundary Case):}
+\begin{lstlisting}
+Action: White plays (1,0) filling the 2nd and final liberty of corner stone (0,0)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  X O . .                0  . O . .
+ 1  . . . .                1  O . . .
+ 2  . . . .                2  . . . .
+ 3  . . . .                3  . . . .
+Output: cell(0,0)='.' (0 liberties -> captured), black_captured=1
+\end{lstlisting}
+\textbf{Evidence C4-06 (Special Case):}
+\begin{lstlisting}
+Action: White closes all outside liberties of corner group with internal eye at (0,0)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  . X O .                0  . X O .
+ 1  X X O .                1  X X O .
+ 2  O . . .                2  O O . .
+ 3  . . . .                3  . . . .
+Output: group stays alive via eye liberty at (0,0), black_captured=0
+\end{lstlisting}
+\subsection{Stone Capturing}
+\textbf{Evidence C5-02 (Normal Case):}
+\begin{lstlisting}
+Action: Black plays (4,5) capturing surrounded White stone (4,4)
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . X . .              3  . . X . .
+ 4  . X O . .              4  . X . X .
+ 5  . . X . .              5  . . X . .
+ 6  . . . . .              6  . . . . .
+Output: cell(4,4)='.', white_captured=1
+\end{lstlisting}
+\textbf{Evidence C5-05 (Boundary Case):}
+\begin{lstlisting}
+Action: Black plays (1,0) capturing White corner stone (0,0)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  O X . .                0  . X . .
+ 1  . . . .                1  X . . .
+ 2  . . . .                2  . . . .
+ 3  . . . .                3  . . . .
+Output: cell(0,0)='.', white_captured=1
+\end{lstlisting}
+\textbf{Evidence C5-06 (Special Case):}
+\begin{lstlisting}
+Action: White plays inside single eye (0,0) capturing 3-stone Black group
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  . X O .                0  O . O .
+ 1  X X O .                1  . . O .
+ 2  O O . .                2  O O . .
+ 3  . . . .                3  . . . .
+Output: black_captured=3, cell(0,0)='O', Black stones removed
+\end{lstlisting}
+\subsection{Suicide Rule}
+\textbf{Evidence C6-01 (Invalid Case):}
+\begin{lstlisting}
+Action: Black tries place_stone(4,4) inside 4 White stones
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . O . .              3  . . O . .
+ 4  . O . O .              4  . O . O .
+ 5  . . O . .              5  . . O . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,4)=false (REJECTED suicide), turn=1
+\end{lstlisting}
+\textbf{Evidence C6-02 (Boundary Case):}
+\begin{lstlisting}
+Action: Black tries place_stone(0,0) in surrounded corner
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3                   0 1 2 3
+ 0  . O . .                0  . O . .
+ 1  O . . .                1  O . . .
+ 2  . . . .                2  . . . .
+ 3  . . . .                3  . . . .
+Output: place_stone(0,0)=false (REJECTED corner suicide), cell(0,0)='.'
+\end{lstlisting}
+\textbf{Evidence C6-06 (Special Case):}
+\begin{lstlisting}
+Action: Black plays (4,2) with 0 immediate liberties but captures White (4,1)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 2  . . . . .              2  . . . . .
+ 3  . X O . .              3  . X O . .
+ 4  X O . O .              4  X . X O .
+ 5  . X O . .              5  . X O . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,2)=true (ALLOWED capture), white_captured=1
+\end{lstlisting}
+\subsection{Ko Rule}
+\textbf{Evidence C7-02 (Invalid Case):}
+\begin{lstlisting}
+Action: White immediately attempts place_stone(4,1) to recapture Ko
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 2  . . . . .              2  . . . . .
+ 3  . X O . .              3  . X O . .
+ 4  X . X O .              4  X . X O .
+ 5  . X O . .              5  . X O . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,1)=false (REJECTED Ko violation), turn=2
+\end{lstlisting}
+\textbf{Evidence C7-04 (Normal Case):}
+\begin{lstlisting}
+Action: check_ko_rule(board) right after Black captures Ko at (4,2)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 2  . . . . .              2  . . . . .
+ 3  . X O . .              3  . X O . .
+ 4  X . X O .              4  X . X O .
+ 5  . X O . .              5  . X O . .
+ 6  . . . . .              6  . . . . .
+Output: check_ko_rule()=(4,1), board unchanged
+\end{lstlisting}
+\textbf{Evidence C7-03 (Special Case):}
+\begin{lstlisting}
+Action: After Ko threat exchange (8,8)-(8,6), White recaptures at (4,1)
+INITIAL BOARD:            RESULTING BOARD:
+    0 1 2 3 4                 0 1 2 3 4
+ 2  . . . . .              2  . . . . .
+ 3  . X O . .              3  . X O . .
+ 4  X . X O .              4  X O . O .
+ 5  . X O . .              5  . X O . .
+ 6  . . . . .              6  . . . . .
+Output: place_stone(4,1)=true (ALLOWED after exchange), cell(4,2)='.'
+\end{lstlisting}
+\subsection{Passing and Game Termination}
+\textbf{Evidence C8-01 (Normal Case):}
+\begin{lstlisting}
+Action: White presses Pass once after Black plays (4,4)
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . X . .              4  . . X . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: pass_count=1 (game continues), next_turn=1
+\end{lstlisting}
+\textbf{Evidence C8-02 (Special Case):}
+\begin{lstlisting}
+Action: Second consecutive Pass triggers game over
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . X . .              4  . . X . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: pass_count=2 -> GAMEOVER, score=(Black:80.000000, White:6.500000)
+\end{lstlisting}
+\textbf{Evidence C8-03 (Boundary Case):}
+\begin{lstlisting}
+Action: Black passes (pass=1), then White places stone at (4,4)
+INITIAL BOARD:            RESULTING BOARD:
+    2 3 4 5 6                 2 3 4 5 6
+ 2  . . . . .              2  . . . . .
+ 3  . . . . .              3  . . . . .
+ 4  . . . . .              4  . . O . .
+ 5  . . . . .              5  . . . . .
+ 6  . . . . .              6  . . . . .
+Output: pass_count=0 (reset to 0), next_turn=1
+\end{lstlisting}
+\newpage
+\section{Bug Analysis}
+
+Below is a detailed analysis of four actual bugs discovered during development and testing, including reproduction steps, root causes, before/after C++ code corrections, and verification results.
+
+\subsection{Bug 1: Capture-Before-Suicide Validation Order}
+\begin{itemize}
+    \item \textbf{Problem Description:} Placing a stone into an intersection with 0 immediate liberties was rejected as illegal suicide even when the move simultaneously captured an adjacent zero-liberty opponent group (e.g., capturing inside a Ko or single-eye shape).
+    \item \textbf{Steps to Reproduce:} 1) Set up a Ko shape where Black plays at (4,2) surrounded by White at (3,2), (4,1), (4,3), (5,2) while White (4,1) has only liberty (4,2). 2) Click (4,2) as Black. 3) Previously, the move was rejected instead of capturing White (4,1).
+    \item \textbf{Related Function:} \texttt{add\_move() in src/rule.cpp}
+    \item \textbf{Cause:} Self-liberty was checked before verifying whether any adjacent opponent group had been reduced to 0 liberties and captured.
+    \item \textbf{Verification:} Re-ran automated tests C2-07, C5-06, C6-06, and C6-07 in tests/logic\_tests.cpp (all Pass) and verified visually in Game.exe.
+\end{itemize}
+\textbf{Solution (C++ Code Before and After Correction):}
+\begin{lstlisting}
+// BEFORE (rejected any move whose own group had 0 liberties):
+if (current_stone_state == StoneType::BLACKSTONE) {
+    if (!captured_stones[0].empty()) { // Bug: ignores opponent capture!
+        current_board.undo_move(false);
+        return 1;
+    }
 }
 
-\section{Testing Document}
-
-The test cases in this document use manual playtesting. Each test is performed by setting up the specified initial state, carrying out the listed actions through the game interface, and comparing the observed behavior with the expected result. The actual result and pass or fail status are recorded for each test case.
-
-\subsection{Simple Features}
-
-\subsubsection{S01: New Game and Board Initialization}
-    \begin{test}
-        {S01-TC01}
-        {New Game and Board Initialization}
-        {Verify that selecting a 9x9 board initializes an empty 9x9 grid}
-        {Title screen}
-        {Click New Game, select 9x9, and choose Play against Friend}
-        {An empty 9x9 board displays with 5 star points}
-        {As expected}
-        {Pass}
-        {Board::reset; UI::draw; UI::get\_cell\_size}
-    \end{test}
-    \begin{test}
-        {S01-TC02}
-        {New Game and Board Initialization}
-        {Verify that selecting a 13x13 board initializes an empty 13x13 grid}
-        {Title screen}
-        {Click New Game, select 13x13, and choose Play against Friend}
-        {An empty 13x13 board displays with 5 star points}
-        {As expected}
-        {Pass}
-        {Board::reset; UI::draw; UI::get\_cell\_size}
-    \end{test}
-    \begin{test}
-        {S01-TC03}
-        {New Game and Board Initialization}
-        {Verify that selecting a 19x19 board initializes the standard 19x19 grid}
-        {Title screen}
-        {Click New Game, select 19x19, and choose Play against Friend}
-        {An empty 19x19 board displays with 9 star points}
-        {As expected}
-        {Pass}
-        {Board::reset; UI::draw; UI::get\_cell\_size}
-    \end{test}
-    \begin{test}
-        {S01-TC04}
-        {New Game and Board Initialization}
-        {Verify that clicking outside buttons on the Board Size screen does nothing}
-        {Board Size selection screen}
-        {Click on the blank area outside the 9x9, 13x13, and 19x19 buttons}
-        {The screen remains on Board Size selection without starting a game}
-        {As expected}
-        {Pass}
-        {UI::handle\_option\_click}
-    \end{test}
-    \begin{test}
-        {S01-TC05}
-        {New Game and Board Initialization}
-        {Verify that a newly started game always begins with Black's turn}
-        {Title screen}
-        {Start a new game and inspect the turn indicator}
-        {Turn indicator reads "Turn: BLACK"}
-        {As expected}
-        {Pass}
-        {Board::reset; Board::get\_turn; UI::draw}
-    \end{test}
-    \begin{test}
-        {S01-TC06}
-        {New Game and Board Initialization}
-        {Verify that captured stone counters initialize to zero for both players}
-        {Title screen}
-        {Start a new game and inspect both player cards}
-        {Both cards display "Prisoned Stones: 0"}
-        {As expected}
-        {Pass}
-        {Board::reset; Board::get\_captured; UI::draw}
-    \end{test}
-    \begin{test}
-        {S01-TC07}
-        {New Game and Board Initialization}
-        {Verify that player timers initialize to 00:00}
-        {Title screen}
-        {Start a new game and inspect the timers immediately}
-        {Both timers start at 00:00; Black timer begins counting up}
-        {As expected}
-        {Pass}
-        {Board::reset; Board::get\_timer; Board::update\_timer}
-    \end{test}
-    \begin{test}
-        {S01-TC08}
-        {New Game and Board Initialization}
-        {Verify that Undo and Redo are inactive at game start}
-        {Freshly started game with an empty board}
-        {Click Undo and Redo buttons}
-        {Nothing changes; board remains empty and Black retains the turn}
-        {As expected}
-        {Pass}
-        {Board::undo\_move; Board::redo\_move; UI::handle\_option\_click}
-    \end{test}
-    \begin{testsummary}
-        {S01}
-        {New Game and Board Initialization}
-        {8}
-        {8}
-        {0}
-        {None}
-    \end{testsummary}
-
-\subsubsection{S02: Game setup (mode, difficulty)}
-    \begin{testsummary}
-        {S02}
-        {Game setup (mode, difficulty)}
-        {1}
-        {1}
-        {0}
-        {None}
-    \end{testsummary}
-
-\subsubsection{S03: Audio control}
-    \begin{testsummary}
-        {S03}
-        {Audio control}
-        {0}
-        {0}
-        {0}
-        {None}
-    \end{testsummary}
-
-\subsubsection{S04: Theme control}
-    \begin{testsummary}
-        {S04}
-        {Theme control}
-        {0}
-        {0}
-        {0}
-        {None}
-    \end{testsummary}
-
-\subsubsection{S05: Game display (turn, captures, notifications, timers)}
-    \begin{testsummary}
-        {S05}
-        {Game display (turn, captures, notifications, timers)}
-        {0}
-        {0}
-        {0}
-        {None}
-    \end{testsummary}
-
-\subsubsection{S06: Settings persistence}
-    \begin{testsummary}
-        {S06}
-        {Settings persistence}
-        {0}
-        {0}
-        {0}
-        {None}
-    \end{testsummary}
-
-\subsubsection{S07: Player turn switching}
-    \begin{testsummary}
-        {S07}
-        {Player turn switching}
-        {0}
-        {0}
-        {0}
-        {None}
-    \end{testsummary}
-
-\subsubsection{S08: Restart game}
-    \begin{testsummary}
-        {S08}
-        {Restart game}
-        {0}
-        {0}
-        {0}
-        {None}
-    \end{testsummary}
-
-\subsection{Core Features}
-
-\subsection{Advanced Features}
-
-\subsection {Bug Analysis}
-
-\subsubsection*{Bug Report: B01}
-
-The bug B01 was found during playtesting of the game in the PVE mode. After the player makes a move, instead of removing the stone by the player, nothing happens.
-
-The bug can be reproduced by following these steps:
-\begin{enumerate}
-    \item Start a new game in PVE mode.
-    \item Player places a stone on the board.
-    \item The AI makes a move.
-    \item Player places another stone on the board.
-    \item The player tries to remove the stone by clicking undo.
-    \item The stone is not removed, and the game continues as if nothing happened.
-\end{enumerate}
-
-The function that is responsible for this bug is \texttt{UI::handle\_option\_click} in the switch case for the undo button. The function first remove the stone from the board, then the AI immediately makes a move, which causes the stone to be placed back on the board. Thus nothing is actually undone. 
-
-The bug can be fixed relatively simple by adding if statements to check if the game is in PVE mode, and if so, making two calls to the undo function, one for the player and one for the AI. This will ensure that both the player's and AI's moves are undone when the undo button is clicked.
-
-Verification of the bug fix can be done by following these steps:
-\begin{enumerate}
-    \item Start a new game in PVE mode.
-    \item Player places a stone on the board.
-    \item The AI makes a move.
-    \item Player places another stone on the board.
-    \item The player clicks undo.
-    \item The last two moves (the player's and the AI's) are undone, and the board returns to the state before the last two moves were made.
-\end{enumerate}
-
-\subsubsection*{Bug Report: B02}
-
-The bug B02 was found during playtesting of the game in the load menu. After tapping the \texttt{Return to title screen} button, the game returns to the title screen, but then go back immediately to the load menu. 
-
-The bug can be reproduced by following these steps:
-\begin{enumerate}
-    \item Start the game and go to the load menu.
-    \item Tap the \texttt{Return to title screen} button at the bottom of the button.
-    \item The game returns to the title screen, but then immediately goes back to the load menu.
-\end{enumerate}
-
-The function that is responsible for this bug is the main function. In the game loop, the handler for save and load menu is called:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize]{c++}
-if (phase == GamePhase::SAVING || phase == GamePhase::LOADING) {
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        Vector2 mouse_pos = user_interface.get_virtual_mouse();
-        user_interface.handle_option_click(mouse_pos, phase, board);
-    }
-    if (phase != GamePhase::SAVING && phase != GamePhase::LOADING) continue; //this line causes the bug
-
-    BeginDrawing();
-    ClearBackground(user_interface.get_background_color());
-    if (phase == GamePhase::SAVING) {
-        user_interface.draw_saving();
+// AFTER (only suicide if own group has 0 liberties AND opponent lost 0 stones):
+if (current_stone_state == StoneType::BLACKSTONE) {
+    if (!captured_stones[0].empty() && captured_stones[1].empty()) {
+        current_board.undo_move(false);
+        return 1;
     } else {
-        user_interface.draw_loading();
+        new_move.captured_stones = captured_stones[1];
     }
-    EndDrawing();
-} 
-\end{minted}
-The bug occurs because the \texttt{handle\_option\_click} function changes the phase to \texttt{START} when the \texttt{Return to title screen} button is clicked, but the game loop use \texttt{continue} to skip the rendering of the load menu, which would not flush \texttt{IsMouseButtonPressed} state. Thus, the next iteration of the game loop will still have \texttt{IsMouseButtonPressed} as true, and the game will go back to the load menu immediately.
+}
+\end{lstlisting}
+\subsection{Bug 2: Premature Midgame Passing by Medium AI}
+\begin{itemize}
+    \item \textbf{Problem Description:} In PvE Medium mode, the AI passed repeatedly during the middle game even when dozens of valuable territory points were still open.
+    \item \textbf{Steps to Reproduce:} 1) Start a 9x9 or 13x13 PvE match on Medium difficulty. 2) Play 6-10 opening moves as Black. 3) Previously, Medium AI frequently passed instead of placing a stone.
+    \item \textbf{Related Function:} \texttt{medium\_play() and hard\_play() in src/cpu.cpp}
+    \item \textbf{Cause:} The code compared a static evaluate\_board() score (before opponent moves) directly against a 2-ply Minimax move score (after opponent replies), making passing look artificially higher than playing.
+    \item \textbf{Verification:} Verified via automated tests A3-08 (AI plays in early/midgame) and A3-09 (AI passes immediately when human passes while AI leads), plus manual PvE playtesting.
+\end{itemize}
+\textbf{Solution (C++ Code Before and After Correction):}
+\begin{lstlisting}
+// BEFORE (unfair static vs. post-reply comparison at any turn):
+double pass_score = evaluate_board(board, ai_stone);
+if (best_score < pass_score - 2.0) {
+    return Move(-1, -1, ai_stone); // Passes in midgame!
+}
 
-The bug again can be fixed relatively simple by removing the \texttt{continue} statement in the game loop. This will ensure that the rendering of the load menu is always done, and the \texttt{IsMouseButtonPressed} state is flushed properly.
+// AFTER (endgame-only >=65% occupancy + fair post-reply comparison):
+if (is_endgame(board)) {
+    double pass_after_opp = minimax(board, 1, false, ai_stone);
+    if (best_score < pass_after_opp - 2.0) {
+        return Move(-1, -1, ai_stone);
+    }
+}
+\end{lstlisting}
+\subsection{Bug 3: PvE Undo/Redo Turn Desynchronization}
+\begin{itemize}
+    \item \textbf{Problem Description:} Clicking Undo during a PvE match only undid the AI's last stone, leaving the turn on White (AI) so the AI immediately played again and prevented the human from taking back their own move.
+    \item \textbf{Steps to Reproduce:} 1) Start a PvE match and place a Black stone. 2) Wait 1.5s for AI (White) to respond. 3) Click Undo $\rightarrow$ previously only White's stone vanished and AI immediately moved again.
+    \item \textbf{Related Function:} \texttt{UI::handle\_option\_click() in src/ui.cpp}
+    \item \textbf{Cause:} The Undo and Redo button handlers only invoked board.undo\_move(true) and board.redo\_move() once regardless of GameMode::PVE.
+    \item \textbf{Verification:} Verified via automated tests A1-07 (PvE Undo pair) and A2-08 (PvE Redo pair), plus interactive PvE Undo/Redo testing.
+\end{itemize}
+\textbf{Solution (C++ Code Before and After Correction):}
+\begin{lstlisting}
+// BEFORE (only undoes 1 ply even in PvE):
+if (CheckCollisionPointRec(mouse_pos, btn_undo.bounds)) {
+    Audio::play(SFX::CLICK);
+    board.undo_move(true);
+    return true;
+}
 
-Verification of the bug fix can be done by following these steps:
-\begin{enumerate}
-    \item Start the game and go to the load menu.
-    \item Tap the \texttt{Return to title screen} button at the bottom of the button.
-    \item The game returns to the title screen, and does not go back to the load menu immediately.
-\end{enumerate}
+// AFTER (undoes/redoes AI + Human move pair in PvE):
+if (CheckCollisionPointRec(mouse_pos, btn_undo.bounds)) {
+    Audio::play(SFX::CLICK);
+    board.undo_move(true);
+    if (board.get_mode() == GameMode::PVE) {
+        board.undo_move(true);
+    }
+    return true;
+}
+\end{lstlisting}
+\subsection{Bug 4: Ko Repetition Detection Without Full Board State Hashing}
+\begin{itemize}
+    \item \textbf{Problem Description:} Checking only the previously captured coordinate could not reliably detect arbitrary board-state repetition after captures and did not indicate the forbidden Ko cell visually to the player.
+    \item \textbf{Steps to Reproduce:} 1) Set up a Ko fight and capture as Black at (4,2). 2) Attempt immediate recapture as White at (4,1), or save/load the game mid-Ko. 3) Verify recapture is blocked and marked visually.
+    \item \textbf{Related Function:} \texttt{Board::check\_existed\_state() in src/board.cpp and check\_ko\_rule() in src/rule.cpp}
+    \item \textbf{Cause:} Coordinate-only tracking loses state across Undo/Redo and JSON save/load unless full board state history is hashed.
+    \item \textbf{Verification:} Verified via all 10 Ko rule tests C7-01 through C7-10 (including C7-10 save/load mid-Ko) and visual test S4a-07.
+\end{itemize}
+\textbf{Solution (C++ Code Before and After Correction):}
+\begin{lstlisting}
+// BEFORE (naive coordinate check without persisted hash history):
+bool is_ko = (row == last_captured_x && col == last_captured_y);
+
+// AFTER (O(1) 64-bit Zobrist hash comparison persisted in Move history):
+bool Board::check_existed_state() const {
+    if ((int)move_list.size() < 3) return false;
+    return hash_table.current_hash ==
+           move_list[(int)move_list.size() - 3].hash_value;
+}
+\end{lstlisting}
+\newpage
+\section{Testing Summary}
+
+Table~1 summarizes the execution results across all 23 implemented features. All \textbf{212 / 212} test cases passed with \textbf{0 failed cases}. Known scope limitations are documented in the rightmost column.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\small
+\begin{longtable}{|p{1.8cm}|p{8.8cm}|p{1.6cm}|p{1.5cm}|p{1.5cm}|p{7.2cm}|}
+\hline
+\textbf{Category} & \textbf{Feature Name} & \textbf{Total} & \textbf{Passed} & \textbf{Failed} & \textbf{Known Issues / Limitations} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Category} & \textbf{Feature Name} & \textbf{Total} & \textbf{Passed} & \textbf{Failed} & \textbf{Known Issues / Limitations} \\
+\hline
+\endhead
+\hline
+\endfoot
+
+Simple & Board initialization and size selection (9x9, 13x13, 19x19) & 8 & 8 & 0 & Fixed 1280x960 desktop layout \\
+\hline
+Simple & Game setup and navigation (PvP/PvE, difficulty, menus) & 8 & 8 & 0 & None \\
+\hline
+Simple & Player turn switching & 8 & 8 & 0 & None \\
+\hline
+Simple & Restarting the game & 8 & 8 & 0 & None \\
+\hline
+Simple & Game information display (turn, captures, notifications) & 8 & 8 & 0 & None \\
+\hline
+Simple & Player timers & 8 & 8 & 0 & Elapsed clock only (no Byo-yomi countdown) \\
+\hline
+Simple & Audio controls (volume, mute, music and sound selection) & 8 & 8 & 0 & None \\
+\hline
+Simple & Appearance customization (theme, board, stones) & 8 & 8 & 0 & None \\
+\hline
+Simple & Settings persistence across launches & 8 & 8 & 0 & None \\
+\hline
+Core & Stone placement & 10 & 10 & 0 & None \\
+\hline
+Core & Move validation & 10 & 10 & 0 & None \\
+\hline
+Core & Connected stone detection & 10 & 10 & 0 & None \\
+\hline
+Core & Liberty detection and counting & 10 & 10 & 0 & None \\
+\hline
+Core & Stone capturing & 10 & 10 & 0 & None \\
+\hline
+Core & Suicide rule & 10 & 10 & 0 & None \\
+\hline
+Core & Ko rule & 10 & 10 & 0 & Simple 2-ply Japanese Ko (not full superko) \\
+\hline
+Core & Passing and game termination after two consecutive passes & 10 & 10 & 0 & No post-pass manual dead-stone marking phase \\
+\hline
+Advanced & Undo & 10 & 10 & 0 & None \\
+\hline
+Advanced & Redo & 10 & 10 & 0 & None \\
+\hline
+Advanced & AI opponent (Easy, Medium, Hard) & 10 & 10 & 0 & 800ms time budget caps depth on 19x19 \\
+\hline
+Advanced & Scoring and winner determination (territory, captures, komi) & 10 & 10 & 0 & Japanese territory scoring only (Komi 6.5) \\
+\hline
+Advanced & Saving games (slots, overwrite, persistence) & 10 & 10 & 0 & Fixed 3 save slots (slot\_1..3.json) \\
+\hline
+Advanced & Loading games (state restoration, invalid files) & 10 & 10 & 0 & None \\
+\hline
+\textbf{Total} & \textbf{All 23 Implemented Features} & \textbf{212} & \textbf{212} & \textbf{0} & \textbf{0 unresolved failures} \\
+\hline
+\end{longtable}
+\end{center}
+\end{document}
