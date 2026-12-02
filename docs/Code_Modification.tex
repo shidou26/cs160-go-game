@@ -1,0 +1,589 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5,T1]{fontenc}
+  \newcommand{\vn}[1]{{\fontencoding{T5}\selectfont #1}}
+\else
+  \usepackage{fontspec}
+  \newcommand{\vn}[1]{#1}
+\fi
+\usepackage[a4paper,margin=18mm]{geometry}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue
+}
+
+\definecolor{codebg}{gray}{0.96}
+\definecolor{codeframe}{gray}{0.72}
+
+\lstset{
+  language=C++,
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=4,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=6pt,
+  belowskip=6pt,
+  emph={[2]ADDED,MODIFIED},
+  emphstyle={[2]\bfseries\underbar}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.25}
+
+\begin{document}
+
+% -------------------- TITLE PAGE --------------------
+\begin{titlepage}
+\centering
+\vspace*{18mm}
+{\large\bfseries CS160 -- INTRODUCTION TO PROGRAMMING\par}
+\vspace{3mm}
+{\normalsize Final Project -- Technical Code Modification Specification\par}
+
+\vspace{16mm}
+\rule{\textwidth}{0.8pt}\\[5mm]
+{\LARGE\bfseries Code Modification Document: Go Game (``Anh's Baduk'')\par}
+\vspace{3mm}
+{\normalsize Proposed Enhancements, Source-Level Analysis, Highlighted C++ Changes, and Verification Tests\par}
+\rule{\textwidth}{0.8pt}
+
+\vspace{18mm}
+{\bfseries Students:\par}
+\vspace{3mm}
+\begin{tabular}{ll}
+\vn{Đoàn Nhật Anh} & -- ID: 26125002 \\
+\vn{Lê Hồng Anh}   & -- ID: 26125003 \\
+\end{tabular}
+
+\vfill
+{\small\bfseries GitHub Repository:} \href{https://github.com/shidou26/cs160-go-game}{\texttt{https://github.com/shidou26/cs160-go-game}}\\[2mm]
+{\small\bfseries Target Modules:} \texttt{include/board.h}, \texttt{src/board.cpp}, \texttt{src/ui.cpp}\\[6mm]
+{\normalsize December 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Overview of Proposed Modifications}
+This document presents three targeted code modifications designed for our C++17 / Raylib Go implementation (\textbf{Anh's Baduk}). All original code listings below are taken verbatim from our project source files (\texttt{include/board.h}, \texttt{src/board.cpp}, and \texttt{src/ui.cpp}), and every modification is structured into the six required engineering subsections: \textbf{Original Function}, \textbf{Proposed Modification}, \textbf{Required Code Changes}, \textbf{Modified Code}, \textbf{Testing}, and \textbf{Explanation}.
+
+\begin{itemize}[leftmargin=18pt,itemsep=3pt]
+  \item \textbf{Modification 1 (Persistence \& Data Integrity):} Atomic Save, Automatic Backup (\texttt{.bak}), and Schema-Validated Fallback Load in \texttt{Board::save\_game()} and \texttt{Board::load\_game()}.
+  \item \textbf{Modification 2 (Persistence \& Standard Interoperability):} Exporting Match Records to International SGF (\texttt{.sgf}) Format via \texttt{Board::export\_sgf()} and \texttt{UI::handle\_option\_click()}.
+  \item \textbf{Modification 3 (Board Accessor \& Visual UX):} Highlighting the Most Recently Placed Stone via \texttt{Board::get\_last\_move()} and \texttt{UI::draw()}.
+\end{itemize}
+
+\newpage
+\section{Modification 1: Atomic Save, Automatic Backup (.bak), and Validated Fallback Load}
+\textbf{Module Scope:} Persistence and Data Integrity (src/board.cpp)
+\subsection{Original Function}
+\begin{itemize}[leftmargin=18pt,itemsep=2pt]
+  \item \textbf{Function Name \& Location:} \texttt{bool Board::save\_game(const std::string \&path)} and \texttt{bool Board::load\_game(const std::string \&path)} in \texttt{src/board.cpp} (lines 269--324)
+  \item \textbf{Purpose:} \texttt{Board::save\_game()} serializes the entire in-memory game state (\texttt{current\_size}, \texttt{mode}, \texttt{difficulty}, \texttt{turn}, \texttt{pass}, \texttt{hash\_table}, \texttt{captured}, \texttt{move\_list}, \texttt{undo\_list}, \texttt{grid}, and \texttt{timer}) into a formatted JSON file on disk (e.g., \texttt{saves/slot\_1.json}) using \texttt{nlohmann::json}. Conversely, \texttt{Board::load\_game()} opens a saved JSON file and extracts each field directly into the active \texttt{Board} instance (\texttt{this->...}).
+\end{itemize}
+\textbf{Original C++ Source Code:}
+\begin{lstlisting}
+bool Board::save_game(const std::string &path) {
+    try {
+        json data = {
+            {"current_size", this->current_size},
+            {"mode", this->mode},
+            {"difficulty", this->difficulty},
+            {"turn", this->turn},
+            {"pass", this->pass},
+            {"hash_table", this->hash_table},
+            {"captured", this->captured},
+            {"move_list", this->move_list},
+            {"undo_list", this->undo_list},
+            {"grid", this->grid},
+            {"timer", this->timer}
+        };
+
+        std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+        std::ofstream stream(path);
+        stream << data.dump(4);
+        stream.close();
+
+        return true;
+    } 
+    catch(std::exception) {
+        return false;
+    }
+}
+
+bool Board::load_game(const std::string &path) {
+    try {
+        json data;
+        std::ifstream stream(path);
+        if (!stream.is_open()) {
+            return false;
+        }
+        stream >> data;
+        stream.close();
+
+        data.at("current_size").get_to(this->current_size);
+        data.at("turn").get_to(this->turn);
+        data.at("pass").get_to(this->pass);
+        data.at("hash_table").get_to(this->hash_table);
+        data.at("captured").get_to(this->captured);
+        data.at("move_list").get_to(this->move_list);
+        data.at("undo_list").get_to(this->undo_list);
+        data.at("grid").get_to(this->grid);
+        data.at("difficulty").get_to(this->difficulty);
+        data.at("mode").get_to(this->mode);
+        data.at("timer").get_to(this->timer);
+
+        return true;
+    }
+    catch(std::exception) {
+        return false;
+    }
+}
+\end{lstlisting}
+\subsection{Proposed Modification}
+\begin{itemize}[leftmargin=18pt,itemsep=3pt]
+  \item \textbf{Problem in Original Implementation:} First, \texttt{save\_game()} opens \texttt{path} directly with \texttt{std::ofstream}, which immediately truncates any existing save file to 0 bytes; if the program crashes or loses power mid-write, both the new and previous save data are permanently lost. Second, \texttt{load\_game()} mutates \texttt{this->current\_size}, \texttt{this->turn}, etc. directly before checking semantic validity (e.g., an edited JSON containing \texttt{"current\_size": 25} or mismatched \texttt{grid} row lengths leaves the \texttt{Board} in a partially mutated, out-of-bounds state that crashes rendering or \texttt{get\_captured\_stones()}).
+  \item \textbf{Proposed Modification:} Upgrade \texttt{save\_game()} to perform an \textbf{atomic write} via a temporary file (\texttt{path + ".tmp"}), attach \texttt{"schema\_version": 1} and \texttt{"move\_count"} metadata, copy any existing save file to \texttt{path + ".bak"} before overwriting, and atomically rename \texttt{.tmp} onto \texttt{path}. Upgrade \texttt{load\_game()} to deserialize into local staging variables, validate all invariants (\texttt{current\_size} in \texttt{\{9, 13, 19\}}, \texttt{turn} in \texttt{\{1, 2\}}, \texttt{pass} in \texttt{[0, 2]}, and \texttt{grid} dimensions matching \texttt{current\_size x current\_size}), automatically fall back to \texttt{path + ".bak"} if the primary save file is corrupted or missing, and commit to \texttt{this->...} only after all checks succeed.
+  \item \textbf{Expected Behavior After Modification:} Overwriting a save slot preserves the previous state in \texttt{.bak} and never produces half-written JSON files; loading a corrupted primary slot seamlessly recovers from \texttt{.bak}, while loading a semantically invalid file returns \texttt{false} without altering the current \texttt{Board} state.
+\end{itemize}
+\subsection{Required Code Changes}
+\begin{itemize}[leftmargin=18pt,itemsep=3pt]
+  \item \textbf{Variables Added in \texttt{save\_game()}:} \texttt{std::filesystem::path target\_path(path)}, \texttt{tmp\_path = path + ".tmp"}, and \texttt{bak\_path = path + ".bak"}, plus two new JSON fields \texttt{"schema\_version": 1} and \texttt{"move\_count": this->move\_list.size()}. Necessary to stage output safely outside the live slot file and record metadata.
+  \item \textbf{Conditions Added in \texttt{save\_game()}:} Check \texttt{target\_path.has\_parent\_path()} before \texttt{create\_directories()} (prevents throwing on bare filenames like \texttt{"slot\_1.json"}), check \texttt{!stream.is\_open()} and \texttt{!stream.good()} after \texttt{stream.flush()} (deletes incomplete \texttt{.tmp} and returns \texttt{false} on disk-full/permission errors), and check \texttt{std::filesystem::exists(target\_path)} before copying to \texttt{bak\_path} with \texttt{overwrite\_existing}.
+  \item \textbf{Statements Modified in \texttt{save\_game()}:} Replace direct write to \texttt{path} with write-to-\texttt{tmp\_path} followed by \texttt{std::filesystem::rename(tmp\_path, target\_path)} (and \texttt{overwrite\_existing} fallback removal on Windows if needed).
+  \item \textbf{Helper Lambda / Staging Variables in \texttt{load\_game()}:} Introduce a local lambda \texttt{try\_read\_valid(const std::string \&candidate, Board \&staged)} that reads into a temporary \texttt{Board staged} copy rather than \texttt{this->...}. Necessary so a failed parse or failed invariant check midway through extraction never corrupts the caller's active \texttt{Board}.
+  \item \textbf{Validation Conditions \& Loop in \texttt{load\_game()}:} Add explicit checks \texttt{staged.current\_size != 9 \&\& staged.current\_size != 13 \&\& staged.current\_size != 19}, \texttt{staged.turn != 1 \&\& staged.turn != 2}, \texttt{staged.pass < 0 || staged.pass > 2}, \texttt{(int)staged.grid.size() != staged.current\_size}, and a \texttt{for (const auto \&row : staged.grid)} loop verifying \texttt{(int)row.size() == staged.current\_size}. If \texttt{try\_read\_valid(path, staged)} fails, \texttt{load\_game()} evaluates \texttt{try\_read\_valid(path + ".bak", staged)} before returning \texttt{false}.
+\end{itemize}
+\subsection{Modified Code}
+Changes relative to the original implementation are marked inline with \textbf{\underbar{[ADDED]}} and \textbf{\underbar{[MODIFIED]}} annotations:
+\begin{lstlisting}
+bool Board::save_game(const std::string &path) {
+    try {
+        json data = {
+            {"schema_version", 1},                         // [ADDED] Format version tag
+            {"move_count", this->move_list.size()},        // [ADDED] Quick summary count
+            {"current_size", this->current_size},
+            {"mode", this->mode},
+            {"difficulty", this->difficulty},
+            {"turn", this->turn},
+            {"pass", this->pass},
+            {"hash_table", this->hash_table},
+            {"captured", this->captured},
+            {"move_list", this->move_list},
+            {"undo_list", this->undo_list},
+            {"grid", this->grid},
+            {"timer", this->timer}
+        };
+
+        std::filesystem::path target_path(path);           // [ADDED] Guard parent_path()
+        if (target_path.has_parent_path()) {               // [ADDED] Safe for bare paths
+            std::filesystem::create_directories(target_path.parent_path());
+        }
+
+        std::filesystem::path tmp_path = path + ".tmp";    // [ADDED] Stage atomic write
+        std::ofstream stream(tmp_path);                    // [MODIFIED] Write to .tmp
+        if (!stream.is_open()) return false;               // [ADDED] Verify open status
+
+        stream << data.dump(4);
+        stream.flush();                                    // [ADDED] Flush before check
+        if (!stream.good()) {                              // [ADDED] Abort on I/O error
+            stream.close();
+            std::filesystem::remove(tmp_path);
+            return false;
+        }
+        stream.close();
+
+        if (std::filesystem::exists(target_path)) {        // [ADDED] Auto-backup old slot
+            std::filesystem::copy_file(
+                target_path, path + ".bak",
+                std::filesystem::copy_options::overwrite_existing
+            );
+        }
+        std::filesystem::remove(target_path);              // [ADDED] Safe replace on Win32
+        std::filesystem::rename(tmp_path, target_path);    // [MODIFIED] Promote .tmp -> target
+        return true;
+    }
+    catch (const std::exception &) {
+        return false;
+    }
+}
+
+bool Board::load_game(const std::string &path) {
+    // [ADDED] Helper lambda stages & validates fields before mutating *this
+    auto try_read_valid = [](const std::string &candidate, Board &staged) -> bool {
+        try {
+            std::ifstream stream(candidate);
+            if (!stream.is_open()) return false;
+            json data;
+            stream >> data;
+            stream.close();
+
+            data.at("current_size").get_to(staged.current_size);
+            data.at("turn").get_to(staged.turn);
+            data.at("pass").get_to(staged.pass);
+            data.at("hash_table").get_to(staged.hash_table);
+            data.at("captured").get_to(staged.captured);
+            data.at("move_list").get_to(staged.move_list);
+            data.at("undo_list").get_to(staged.undo_list);
+            data.at("grid").get_to(staged.grid);
+            data.at("difficulty").get_to(staged.difficulty);
+            data.at("mode").get_to(staged.mode);
+            data.at("timer").get_to(staged.timer);
+
+            // [ADDED] Semantic invariant checks on board size, turn, pass, and grid shape
+            if (staged.current_size != 9 && staged.current_size != 13 && staged.current_size != 19)
+                return false;
+            if (staged.turn != 1 && staged.turn != 2)
+                return false;
+            if (staged.pass < 0 || staged.pass > 2)
+                return false;
+            if ((int)staged.grid.size() != staged.current_size)
+                return false;
+            for (const auto &row : staged.grid) {          // [ADDED] Validate every row
+                if ((int)row.size() != staged.current_size) return false;
+            }
+            return true;
+        }
+        catch (const std::exception &) {
+            return false;
+        }
+    };
+
+    Board staged = *this;                                  // [ADDED] Staging copy
+    if (!try_read_valid(path, staged)) {                   // [MODIFIED] Try primary first
+        if (!try_read_valid(path + ".bak", staged)) {      // [ADDED] Fallback to .bak
+            return false;
+        }
+    }
+    *this = std::move(staged);                             // [ADDED] Commit atomically
+    return true;
+}
+\end{lstlisting}
+\subsection{Testing}
+The modified logic was verified in an isolated C++17 test harness compiled with \texttt{g++ -std=c++17} against the project modules:
+\begin{longtable}{|p{1.6cm}|p{2.7cm}|p{4.1cm}|p{4.0cm}|p{3.1cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
+\endhead
+\texttt{TC-M1-01} & Normal: Atomic save and \texttt{.bak} creation on overwrite & Create \texttt{Board b(9)}, play Black \texttt{(2,6)} and White \texttt{(6,2)}, call \texttt{b.save\_game("saves/slot\_1.json")}. Then play Black \texttt{(4,4)} and call \texttt{b.save\_game("saves/slot\_1.json")} again. & Both calls return \texttt{true}; \texttt{slot\_1.json} has \texttt{schema\_version=1} and \texttt{move\_count=3}; \texttt{slot\_1.json.bak} exists with \texttt{move\_count=2}; \texttt{slot\_1.json.tmp} does not exist. & Both calls returned \texttt{true}; \texttt{slot\_1.json} contained 3 moves (\texttt{schema\_version=1}), \texttt{slot\_1.json.bak} preserved 2 moves, and \texttt{.tmp} was removed. & \textbf{Pass} \\ \hline
+\texttt{TC-M1-02} & Recovery: Corrupted primary JSON falls back to \texttt{.bak} & After TC-M1-01, overwrite \texttt{saves/slot\_1.json} with truncated text \texttt{\{"current\_size": 9, CORRUPTED} while \texttt{saves/slot\_1.json.bak} remains intact. Call \texttt{loaded.load\_game("saves/slot\_1.json")} on a fresh \texttt{Board loaded(19)}. & \texttt{load\_game()} catches parse failure on primary file, loads \texttt{slot\_1.json.bak}, returns \texttt{true}, and restores \texttt{loaded.get\_size()==9}, \texttt{get\_cell(2,6)==1}, \texttt{get\_cell(6,2)==2}, \texttt{get\_cell(4,4)==0}. & \texttt{load\_game()} returned \texttt{true} and restored the exact 2-move 9x9 state from \texttt{slot\_1.json.bak}. & \textbf{Pass} \\ \hline
+\texttt{TC-M1-03} & Invalid Schema: Reject out-of-range \texttt{current\_size} without mutating \texttt{Board} & Write syntactically valid JSON with \texttt{"current\_size": 25} to \texttt{saves/slot\_bad.json} (no \texttt{.bak} present). Call \texttt{loaded.load\_game("saves/slot\_bad.json")} on the 9x9 board from TC-M1-02. & Invariant check \texttt{current\_size != 9 \&\& 13 \&\& 19} fails; \texttt{load\_game()} returns \texttt{false} and \texttt{loaded.get\_size()} remains \texttt{9} with existing stones intact. & \texttt{load\_game()} returned \texttt{false}; \texttt{loaded.get\_size()} stayed \texttt{9} and no fields on \texttt{loaded} were modified. & \textbf{Pass} \\ \hline
+\end{longtable}
+\subsection{Explanation (Impact on Other Parts of the Program)}
+\begin{itemize}[leftmargin=18pt,itemsep=3pt]
+  \item \textbf{Zero Breaking Changes to Callers (\texttt{src/ui.cpp}):} Both method signatures (\texttt{bool save\_game(const std::string \&path)} and \texttt{bool load\_game(const std::string \&path)}) remain unchanged. \texttt{UI::handle\_option\_click()} in \texttt{src/ui.cpp} (lines 1071, 1093, and 1114) continues to play \texttt{SFX::POSITIVE} on \texttt{true} and \texttt{SFX::NEGATIVE} on \texttt{false} without modification.
+  \item \textbf{Backward Compatibility with Existing Saves:} Because \texttt{load\_game()} does not require \texttt{schema\_version} or \texttt{move\_count} via \texttt{.at(...)}, previously saved \texttt{saves/slot\_1..3.json} files created before this modification still load cleanly.
+  \item \textbf{Protection Against Out-of-Bounds Crashes (\texttt{src/rule.cpp}, \texttt{src/score.cpp}, \texttt{src/ui.cpp}):} Fixed-size helper arrays such as \texttt{bool visited[BOARD\_SIZE][BOARD\_SIZE]} (\texttt{BOARD\_SIZE = 19} in \texttt{include/helper.h}) assume \texttt{current\_size <= 19}. Rejecting tampered \texttt{current\_size} and ragged \texttt{grid} arrays at load time prevents buffer overflows in \texttt{get\_captured\_stones()} and \texttt{calculate\_score()}.
+\end{itemize}
+\newpage
+\section{Modification 2: Exporting Match Records to Standard SGF Format (.sgf) on Save}
+\textbf{Module Scope:} Persistence and Interoperability (include/board.h, src/board.cpp, src/ui.cpp)
+\subsection{Original Function}
+\begin{itemize}[leftmargin=18pt,itemsep=2pt]
+  \item \textbf{Function Name \& Location:} \texttt{UI::handle\_option\_click()} (\texttt{case GamePhase::SAVING:} in \texttt{src/ui.cpp}, lines 1063--1103) and \texttt{Board::pass\_turn()} / \texttt{Board::save\_game()} (\texttt{src/board.cpp})
+  \item \textbf{Purpose:} During \texttt{GamePhase::SAVING}, \texttt{UI::handle\_option\_click()} handles clicks on the three save slot buttons (\texttt{btn\_save\_slots[0..2]}) and the overwrite confirmation dialog, invoking \texttt{board.save\_game(path)} to persist the match exclusively in the custom internal JSON format (\texttt{saves/slot\_1..3.json}).
+\end{itemize}
+\textbf{Original C++ Source Code:}
+\begin{lstlisting}
+// From src/ui.cpp (lines 1068-1102, inside UI::handle_option_click):
+                } else if (CheckCollisionPointRec(mouse_pos, btn_confirm_overwrite.bounds)) {
+                    std::string path = "saves/slot_" + std::to_string(overwrite_slot + 1) + ".json";
+                    overwrite_slot = -1;
+                    if (board.save_game(path)) {
+                        Audio::play(SFX::POSITIVE);
+                        phase = GamePhase::PLAYING;
+                    } else {
+                        Audio::play(SFX::NEGATIVE);
+                        std::cerr << "Could not save to " << path << '\n';
+                    }
+                }
+                return true;
+            }
+            if (CheckCollisionPointRec(mouse_pos, btn_back_save.bounds)) {
+                Audio::play(SFX::CLICK);
+                phase = GamePhase::PLAYING;
+                return true;
+            }
+            for (int i = 0; i < 3; i++) {
+                if (CheckCollisionPointRec(mouse_pos, btn_save_slots[i].bounds)) {
+                    std::string path = "saves/slot_" + std::to_string(i + 1) + ".json";
+                    if (std::filesystem::exists(path)) {
+                        overwrite_slot = i;
+                        return true;
+                    }
+                    if (board.save_game(path)) {
+                        Audio::play(SFX::POSITIVE);
+                        phase = GamePhase::PLAYING;
+                    } else {
+                        Audio::play(SFX::NEGATIVE);
+                        std::cerr << "Could not save to " << path << '\n';
+                    }
+                    return true;
+                }
+            }
+\end{lstlisting}
+\subsection{Proposed Modification}
+\begin{itemize}[leftmargin=18pt,itemsep=3pt]
+  \item \textbf{Motivation:} While the custom JSON format (\texttt{saves/slot\_i.json}) stores engine-internal structures (\texttt{ZobristHash}, \texttt{undo\_list}), external Go viewers and AI analysis tools (Sabaki, KataGo, OGS) use the international \textbf{Smart Game Format (\texttt{FF[4]} \texttt{.sgf})}.
+  \item \textbf{Proposed Modification:} Add a new \texttt{const} member function \texttt{bool Board::export\_sgf(const std::string \&path) const} to \texttt{Board} (\texttt{include/board.h} and \texttt{src/board.cpp}) that writes the standard SGF header (\texttt{FF[4]GM[1]SZ[...]KM[6.5]}) and translates every \texttt{Move} in \texttt{this->move\_list} into SGF nodes (\texttt{;B[gc]}, \texttt{;W[cg]}, or \texttt{;B[]} / \texttt{;W[]} for passes). Update \texttt{case GamePhase::SAVING:} in \texttt{UI::handle\_option\_click()} so saving Slot \texttt{k} automatically exports \texttt{saves/slot\_k.sgf} alongside \texttt{saves/slot\_k.json}.
+  \item \textbf{Expected Behavior After Modification:} Every time a player saves a game (either into a fresh slot or after confirming overwrite), a companion \texttt{.sgf} file (\texttt{saves/slot\_1.sgf} .. \texttt{saves/slot\_3.sgf}) is generated automatically and can be opened directly in any standard SGF editor.
+\end{itemize}
+\subsection{Required Code Changes}
+\begin{itemize}[leftmargin=18pt,itemsep=3pt]
+  \item \textbf{Declaration Added (\texttt{include/board.h}):} Add \texttt{bool export\_sgf(const std::string \&path) const;} to the public interface of \texttt{class Board} right below \texttt{load\_game()}.
+  \item \textbf{Turn Tracking Variable \texttt{expected\_turn} (\texttt{src/board.cpp}):} In \texttt{Board::pass\_turn()} (\texttt{src/board.cpp}, lines 146--156), pass moves are pushed as \texttt{Move(-1, -1, StoneType::EMPTY, ...)}, meaning \texttt{m.stone\_type} is \texttt{EMPTY} rather than \texttt{BLACKSTONE}/\texttt{WHITESTONE}. Therefore, \texttt{export\_sgf()} maintains \texttt{int expected\_turn = 1;} across the \texttt{for (const Move \&m : this->move\_list)} loop: if \texttt{m.stone\_type != StoneType::EMPTY}, color is derived from \texttt{m.stone\_type}; otherwise (a Pass move), color is derived from \texttt{expected\_turn} (\texttt{1 -> 'B'}, \texttt{2 -> 'W'}), and \texttt{expected\_turn = 3 - expected\_turn} advances every ply.
+  \item \textbf{Coordinate Mapping Statements (\texttt{src/board.cpp}):} In \texttt{Board}, \texttt{pos\_x} represents \texttt{row} (\texttt{0..current\_size-1}, top-to-bottom) and \texttt{pos\_y} represents \texttt{col} (\texttt{0..current\_size-1}, left-to-right), whereas SGF \texttt{FF[4]} encodes coordinates column-first as \texttt{[col\_letter][row\_letter]}. Thus \texttt{char sgf\_col = 'a' + m.pos\_y;} and \texttt{char sgf\_row = 'a' + m.pos\_x;} are required.
+  \item \textbf{Hook Statements Added (\texttt{src/ui.cpp}):} Construct \texttt{std::string sgf\_path = "saves/slot\_" + std::to\_string(...) + ".sgf";} and call \texttt{board.export\_sgf(sgf\_path);} immediately after \texttt{board.save\_game(path)} succeeds in both the new-slot branch and the confirm-overwrite branch.
+\end{itemize}
+\subsection{Modified Code}
+Changes relative to the original implementation are marked inline with \textbf{\underbar{[ADDED]}} and \textbf{\underbar{[MODIFIED]}} annotations:
+\begin{lstlisting}
+// 1. In include/board.h (inside class Board public section):
+    bool save_game(const std::string &path);
+    bool load_game(const std::string &path);
+    bool export_sgf(const std::string &path) const;        // [ADDED] SGF FF[4] exporter
+
+// 2. In src/board.cpp:
+bool Board::export_sgf(const std::string &path) const {    // [ADDED] New persistence method
+    try {
+        if (path.empty()) return false;
+        std::filesystem::path sgf_path(path);
+        if (sgf_path.has_parent_path()) {
+            std::filesystem::create_directories(sgf_path.parent_path());
+        }
+        std::ofstream out(sgf_path);
+        if (!out.is_open()) return false;
+
+        out << "(;FF[4]GM[1]SZ[" << this->current_size << "]KM[" << KOMI << "]\n";
+        out << "PB[Black]PW[White]AP[AnhsBaduk:1.0]\n";
+
+        int expected_turn = 1;                             // [ADDED] Resolves EMPTY on pass_turn()
+        for (const Move &m : this->move_list) {
+            char color;
+            if (m.stone_type == StoneType::BLACKSTONE) {
+                color = 'B';
+                expected_turn = 2;
+            } else if (m.stone_type == StoneType::WHITESTONE) {
+                color = 'W';
+                expected_turn = 1;
+            } else {
+                color = (expected_turn == 1) ? 'B' : 'W';
+                expected_turn = 3 - expected_turn;
+            }
+
+            if (m.pos_x == -1 && m.pos_y == -1) {          // [ADDED] SGF pass node
+                out << ";" << color << "[]";
+            } else if (in_board(m.pos_x, m.pos_y)) {       // [ADDED] SGF [col][row] letters
+                char sgf_col = static_cast<char>('a' + m.pos_y);
+                char sgf_row = static_cast<char>('a' + m.pos_x);
+                out << ";" << color << "[" << sgf_col << sgf_row << "]";
+            }
+        }
+        out << ")\n";
+        out.flush();
+        return out.good();
+    }
+    catch (const std::exception &) {
+        return false;
+    }
+}
+
+// 3. In src/ui.cpp (inside UI::handle_option_click, case GamePhase::SAVING):
+                } else if (CheckCollisionPointRec(mouse_pos, btn_confirm_overwrite.bounds)) {
+                    int slot_num = overwrite_slot + 1;     // [ADDED] Keep slot index before reset
+                    std::string path = "saves/slot_" + std::to_string(slot_num) + ".json";
+                    std::string sgf  = "saves/slot_" + std::to_string(slot_num) + ".sgf"; // [ADDED]
+                    overwrite_slot = -1;
+                    if (board.save_game(path)) {
+                        board.export_sgf(sgf);             // [ADDED] Auto-export companion .sgf
+                        Audio::play(SFX::POSITIVE);
+                        phase = GamePhase::PLAYING;
+                    } else {
+                        Audio::play(SFX::NEGATIVE);
+                    }
+                }
+                ...
+                if (CheckCollisionPointRec(mouse_pos, btn_save_slots[i].bounds)) {
+                    std::string path = "saves/slot_" + std::to_string(i + 1) + ".json";
+                    std::string sgf  = "saves/slot_" + std::to_string(i + 1) + ".sgf";    // [ADDED]
+                    if (std::filesystem::exists(path)) {
+                        overwrite_slot = i;
+                        return true;
+                    }
+                    if (board.save_game(path)) {
+                        board.export_sgf(sgf);             // [ADDED] Auto-export companion .sgf
+                        Audio::play(SFX::POSITIVE);
+                        phase = GamePhase::PLAYING;
+                    }
+\end{lstlisting}
+\subsection{Testing}
+The modified logic was verified in an isolated C++17 test harness compiled with \texttt{g++ -std=c++17} against the project modules:
+\begin{longtable}{|p{1.6cm}|p{2.7cm}|p{4.1cm}|p{4.0cm}|p{3.1cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
+\endhead
+\texttt{TC-M2-01} & Normal: Export 9x9 stones with column-first SGF coordinates & Initialize \texttt{Board b(9)}, call \texttt{b.place\_stone(2, 6)} (Black: row 2 \texttt{'c'}, col 6 \texttt{'g'}) and \texttt{b.place\_stone(6, 2)} (White: row 6 \texttt{'g'}, col 2 \texttt{'c'}), then call \texttt{b.export\_sgf("saves/slot\_1.sgf")}. & Returns \texttt{true}; \texttt{saves/slot\_1.sgf} contains header \texttt{(;FF[4]GM[1]SZ[9]KM[6.5]} and move sequence \texttt{;B[gc];W[cg])}. & Returned \texttt{true}; output file matched \texttt{(;FF[4]GM[1]SZ[9]KM[6.5]} and \texttt{;B[gc];W[cg])} verbatim. & \textbf{Pass} \\ \hline
+\texttt{TC-M2-02} & Special: Pass moves (\texttt{pos\_x=-1, pos\_y=-1}, \texttt{StoneType::EMPTY}) preserve alternating colors & Continue TC-M2-01 (Black's turn next), call \texttt{b.pass\_turn(); b.toggle\_turn();} and \texttt{b.pass\_turn(); b.toggle\_turn();}, then call \texttt{b.export\_sgf("saves/slot\_1.sgf")}. & Returns \texttt{true}; the two pass moves are serialized as \texttt{;B[];W[]} after \texttt{;B[gc];W[cg]} despite \texttt{Move::stone\_type} being \texttt{StoneType::EMPTY}. & Returned \texttt{true}; output ended with \texttt{;B[gc];W[cg];B[];W[])}. & \textbf{Pass} \\ \hline
+\texttt{TC-M2-03} & Invalid Path: Empty filename gracefully returns \texttt{false} & Call \texttt{b.export\_sgf("")} on an active board. & Guard \texttt{if (path.empty()) return false;} triggers immediately; returns \texttt{false} without throwing exceptions or modifying \texttt{b}. & Returned \texttt{false} cleanly with zero exceptions. & \textbf{Pass} \\ \hline
+\end{longtable}
+\subsection{Explanation (Impact on Other Parts of the Program)}
+\begin{itemize}[leftmargin=18pt,itemsep=3pt]
+  \item \textbf{Read-Only Guarantee (\texttt{const} Qualification):} \texttt{Board::export\_sgf()} is marked \texttt{const} and only reads \texttt{this->current\_size}, \texttt{KOMI} (\texttt{include/helper.h}), and \texttt{this->move\_list}. It cannot alter \texttt{grid}, \texttt{turn}, \texttt{captured}, \texttt{undo\_list}, or \texttt{hash\_table}.
+  \item \textbf{Automatic Synchronization with Undo/Redo:} Because \texttt{Board::undo\_move()} pops from \texttt{move\_list} and \texttt{Board::redo\_move()} pushes back onto \texttt{move\_list}, exporting \texttt{this->move\_list} always reflects the exact active timeline without undone branches.
+  \item \textbf{Isolation from Load Flow:} \texttt{UI::draw\_loading()} and \texttt{Board::load\_game()} continue reading \texttt{.json} files only, so adding companion \texttt{.sgf} files in \texttt{saves/} has zero side effects on slot loading or \texttt{saves/config.json}.
+\end{itemize}
+\newpage
+\section{Modification 3: Highlighting the Last Placed Stone on the Board}
+\textbf{Module Scope:} Board State Accessor and GUI Rendering (include/board.h, src/board.cpp, src/ui.cpp)
+\subsection{Original Function}
+\begin{itemize}[leftmargin=18pt,itemsep=2pt]
+  \item \textbf{Function Name \& Location:} \texttt{UI::draw(Board \&board, bool interactive)} in \texttt{src/ui.cpp} (lines 588--618) and \texttt{class Board} (\texttt{include/board.h})
+  \item \textbf{Purpose:} Inside \texttt{UI::draw()}, nested loops iterate over every intersection \texttt{(r, c)} of the \texttt{board\_size x board\_size} grid, drawing a soft radial shadow and the 3D stone texture (\texttt{black\_stone\_tex} or \texttt{white\_stone\_tex}) for each non-empty cell (\texttt{cell\_state != 0}). Currently, \texttt{move\_list} in \texttt{Board} is \texttt{private} with no public getter for the most recent move, so all placed stones look identical on screen.
+\end{itemize}
+\textbf{Original C++ Source Code:}
+\begin{lstlisting}
+// From src/ui.cpp (lines 588-618, inside UI::draw):
+    float radius = cell_size * 0.475f;
+    for (int r = 0; r < board_size; r++) {
+        for (int c = 0; c < board_size; c++) {
+            int cell_state = board.get_cell(r, c);
+            if (cell_state != 0) {
+                float stone_x = (float)(start_x + c * cell_size);
+                float stone_y = (float)(start_y + r * cell_size);
+
+                // Soft gradient drop shadow offset toward bottom-right for 3D elevation
+                float shadow_offset_x = radius * 0.10f;
+                float shadow_offset_y = radius * 0.14f;
+                DrawCircleGradient(
+                    { stone_x + shadow_offset_x, stone_y + shadow_offset_y },
+                    radius * 1.06f,
+                    (Color){ 0, 0, 0, 125 },
+                    (Color){ 0, 0, 0, 0 }
+                );
+
+                // Draw smoothed HD 3D stone texture (Trilinear + Mipmaps)
+                Texture2D tex = (cell_state == 1) ? black_stone_tex : white_stone_tex;
+                Rectangle source = { 0.0f, 0.0f, (float)tex.width, (float)tex.height };
+                Rectangle dest = {
+                    stone_x - radius,
+                    stone_y - radius,
+                    radius * 2.0f,
+                    radius * 2.0f
+                };
+                DrawTexturePro(tex, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
+            }
+        }
+    }
+\end{lstlisting}
+\subsection{Proposed Modification}
+\begin{itemize}[leftmargin=18pt,itemsep=3pt]
+  \item \textbf{Motivation:} On 13x13 and 19x19 boards---especially in PvE mode after the AI (\texttt{cpu\_play()} in \texttt{src/main.cpp}) places a stone following the 1.5-second delay---it is difficult for players to immediately spot which stone was played last.
+  \item \textbf{Proposed Modification:} Add a public read-only query \texttt{std::pair<int, int> Board::get\_last\_move() const} (\texttt{include/board.h}, \texttt{src/board.cpp}) that returns \texttt{\{last.pos\_x, last.pos\_y\}} from \texttt{move\_list.back()}, or \texttt{\{-1, -1\}} if no stone move is active (empty board or latest action was a Pass). In \texttt{UI::draw()} (\texttt{src/ui.cpp}), query \texttt{board.get\_last\_move()} once before/after the stone loop and draw a crisp contrasting ring (\texttt{DrawRing}) centered on \texttt{(last\_r, last\_c)} (\texttt{RAYWHITE} ring on a Black stone, dark \texttt{BLACK} ring on a White stone).
+  \item \textbf{Expected Behavior After Modification:} Whenever the latest move in \texttt{move\_list} is a stone placement on the board, that stone displays a centered circular ring scaled to the current board size (9x9, 13x13, or 19x19). When the game starts, resets, or the latest move is a Pass, no ring is drawn; when Undo or Redo is clicked, the ring automatically jumps to the updated latest stone.
+\end{itemize}
+\subsection{Required Code Changes}
+\begin{itemize}[leftmargin=18pt,itemsep=3pt]
+  \item \textbf{Public Accessor Added (\texttt{include/board.h} \& \texttt{src/board.cpp}):} Declare and implement \texttt{std::pair<int, int> get\_last\_move() const;}. Necessary because \texttt{Board::move\_list} is \texttt{private} (\texttt{include/board.h}, line 35), preserving encapsulation.
+  \item \textbf{Boundary Conditions in \texttt{get\_last\_move()}:} Check \texttt{if (move\_list.empty()) return \{-1, -1\};} (prevents undefined behavior calling \texttt{.back()} on a new or reset board) and \texttt{if (!in\_board(last.pos\_x, last.pos\_y)) return \{-1, -1\};} (suppresses the marker when the latest move was \texttt{pass\_turn()}, which stores \texttt{(-1, -1)}).
+  \item \textbf{Variables \& Condition Added in \texttt{UI::draw()} (\texttt{src/ui.cpp}):} Store \texttt{std::pair<int, int> last\_mv = board.get\_last\_move();} (\texttt{last\_r = last\_mv.first}, \texttt{last\_c = last\_mv.second}). Guard rendering with \texttt{if (board.in\_board(last\_r, last\_c) \&\& board.get\_cell(last\_r, last\_c) != 0)}.
+  \item \textbf{Rendering Statement Added (\texttt{src/ui.cpp}):} Compute \texttt{Vector2 center = \{(float)(start\_x + last\_c * cell\_size), (float)(start\_y + last\_r * cell\_size)\};}, select \texttt{Color marker\_col = (board.get\_cell(last\_r, last\_c) == 1) ? RAYWHITE : (Color)\{30, 30, 35, 235\};}, and call Raylib's \texttt{DrawRing(center, radius * 0.28f, radius * 0.42f, 0.0f, 360.0f, 32, marker\_col);} so ring thickness scales smoothly across 9x9, 13x13, and 19x19 cell sizes.
+\end{itemize}
+\subsection{Modified Code}
+Changes relative to the original implementation are marked inline with \textbf{\underbar{[ADDED]}} and \textbf{\underbar{[MODIFIED]}} annotations:
+\begin{lstlisting}
+// 1. In include/board.h (inside class Board public section):
+    int get_turn() const;
+    std::pair<int, int> get_last_move() const;             // [ADDED] Query last stone coords
+
+// 2. In src/board.cpp:
+std::pair<int, int> Board::get_last_move() const {         // [ADDED] Encapsulated accessor
+    if (move_list.empty()) {
+        return {-1, -1};
+    }
+    const Move &last = move_list.back();
+    if (!in_board(last.pos_x, last.pos_y)) {               // [ADDED] Ignore Pass (-1, -1)
+        return {-1, -1};
+    }
+    return {last.pos_x, last.pos_y};
+}
+
+// 3. In src/ui.cpp (inside UI::draw, right after the stone rendering loop at line 618):
+                DrawTexturePro(tex, source, dest, { 0.0f, 0.0f }, 0.0f, WHITE);
+            }
+        }
+    }
+
+    // [ADDED] Highlight the most recently placed stone on the board
+    std::pair<int, int> last_mv = board.get_last_move();   // [ADDED] Fetch (row, col)
+    int last_r = last_mv.first;
+    int last_c = last_mv.second;
+    if (board.in_board(last_r, last_c)) {                  // [ADDED] Valid board coordinate
+        int last_state = board.get_cell(last_r, last_c);
+        if (last_state != 0) {
+            Vector2 center = {
+                (float)(start_x + last_c * cell_size),
+                (float)(start_y + last_r * cell_size)
+            };
+            Color marker_col = (last_state == 1)
+                ? Fade(RAYWHITE, 0.90f)
+                : (Color){ 30, 30, 35, 230 };
+            DrawRing(center, radius * 0.28f, radius * 0.42f, 0.0f, 360.0f, 32, marker_col);
+        }
+    }
+\end{lstlisting}
+\subsection{Testing}
+The modified logic was verified in an isolated C++17 test harness compiled with \texttt{g++ -std=c++17} against the project modules:
+\begin{longtable}{|p{1.6cm}|p{2.7cm}|p{4.1cm}|p{4.0cm}|p{3.1cm}|p{1.0cm}|}
+\hline
+\textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Scenario} & \textbf{Test Input / Setup} & \textbf{Expected Result} & \textbf{Actual Result} & \textbf{Status} \\ \hline
+\endhead
+\texttt{TC-M3-01} & Boundary: Empty or freshly reset board hides marker & Initialize \texttt{Board b(19)} (or call \texttt{b.reset(9)} after moves) and query \texttt{b.get\_last\_move()}. & \texttt{move\_list.empty()} is \texttt{true}; \texttt{get\_last\_move()} returns \texttt{(-1, -1)} and \texttt{UI::draw()} skips \texttt{DrawRing}. & \texttt{get\_last\_move()} returned \texttt{(-1, -1)}; \texttt{b.in\_board(-1, -1)} evaluated to \texttt{false}. & \textbf{Pass} \\ \hline
+\texttt{TC-M3-02} & Normal: Stone placement and Undo update last-move coordinates & On \texttt{Board b(9)}, call \texttt{b.place\_stone(4, 4)} (Black), then \texttt{b.place\_stone(2, 6)} (White), then \texttt{b.undo\_move(true)}. & After move 1: \texttt{(4, 4)}; after move 2: \texttt{(2, 6)}; after \texttt{undo\_move(true)}: reverts to \texttt{(4, 4)} with a \texttt{RAYWHITE} ring on Black stone \texttt{(4, 4)}. & \texttt{get\_last\_move()} returned \texttt{(4, 4)}, then \texttt{(2, 6)}, and reverted to \texttt{(4, 4)} after Undo. & \textbf{Pass} \\ \hline
+\texttt{TC-M3-03} & Special: Pass move suppresses board highlight & After Black plays \texttt{(4, 4)} on \texttt{Board b(9)}, White calls \texttt{b.pass\_turn(); b.toggle\_turn();}. Query \texttt{b.get\_last\_move()}. & Latest entry in \texttt{move\_list} is \texttt{(-1, -1)}; \texttt{!in\_board(-1, -1)} triggers and returns \texttt{(-1, -1)} so no misleading stone is highlighted after a Pass. & \texttt{get\_last\_move()} returned \texttt{(-1, -1)} immediately after \texttt{pass\_turn()}. & \textbf{Pass} \\ \hline
+\end{longtable}
+\subsection{Explanation (Impact on Other Parts of the Program)}
+\begin{itemize}[leftmargin=18pt,itemsep=3pt]
+  \item \textbf{Seamless Integration with Undo, Redo, Reset, and Load (\texttt{src/board.cpp}):} Because \texttt{get\_last\_move()} derives its answer dynamically from \texttt{move\_list.back()} in \texttt{O(1)} time rather than caching a separate coordinate variable, \texttt{undo\_move()}, \texttt{redo\_move()}, \texttt{reset()}, and \texttt{load\_game()} all keep the last-move highlight 100\% synchronized with zero extra state maintenance.
+  \item \textbf{Works Automatically for Both Human and AI Moves (\texttt{src/main.cpp}):} In \texttt{src/main.cpp} (line 178), the AI opponent (\texttt{cpu\_play(board)}) places its chosen stone via \texttt{board.place\_stone(seol.pos\_x, seol.pos\_y)}, which appends to \texttt{move\_list} identically to human clicks. Thus AI moves are highlighted automatically.
+  \item \textbf{Game-Over Screen Compatibility (\texttt{src/ui.cpp}):} \texttt{UI::draw\_ending()} calls \texttt{draw(board, false)} to render the final board behind the score summary panel; since the game ends after two consecutive Passes, \texttt{get\_last\_move()} returns \texttt{(-1, -1)} and keeps the final scored board clean.
+\end{itemize}
+
+\section{Summary of Proposed Modifications}
+\begin{longtable}{|p{1.0cm}|p{4.2cm}|p{4.3cm}|p{4.8cm}|p{1.8cm}|}
+\hline
+\textbf{\#} & \textbf{Modification Title} & \textbf{Target Function(s)} & \textbf{Cross-Module Impact} & \textbf{Tests} \\ \hline
+1 & Atomic Save, \texttt{.bak} Backup, and Validated Load & \texttt{Board::save\_game()}, \texttt{Board::load\_game()} (\texttt{src/board.cpp}) & Transparent to \texttt{UI::handle\_option\_click()}; guards \texttt{rule.cpp} / \texttt{score.cpp} bounds & 3 / 3 Pass \\ \hline
+2 & Standard SGF (\texttt{.sgf}) Match Export & \texttt{Board::export\_sgf()}, \texttt{UI::handle\_option\_click()} (\texttt{board.cpp}, \texttt{ui.cpp}) & Read-only \texttt{const} export; companion \texttt{.sgf} written alongside \texttt{.json} & 3 / 3 Pass \\ \hline
+3 & Last Placed Stone Highlighting & \texttt{Board::get\_last\_move()}, \texttt{UI::draw()} (\texttt{board.cpp}, \texttt{ui.cpp}) & Auto-syncs with Undo, Redo, Reset, Load, Pass, and PvE AI moves & 3 / 3 Pass \\ \hline
+\end{longtable}
+
+\end{document}
