@@ -1,6 +1,14 @@
 shidou26, Shidou Le, Hong Anh Le: Le Hong Anh - 26125003
 MarioNathanPro: Doan Nhat Anh - 26125002
 
+- **70384a0** [2026-12-02] *Shidou Le*: chore: update the template
+- **208699d** [2026-12-02] *Shidou Le*: Merge branch 'main' of https://github.com/shidou26/cs160-go-game
+- **196fd62** [2026-12-02] *Shidou Le*: chore: update bug analysis 2
+- **1111732** [2026-12-02] *MarioNathanPro*: added testing document and code modifications
+- **39e23b4** [2026-11-30] *MarioNathanPro*: testing adding
+- **7377acf** [2026-11-30] *Shidou Le*: chore: update design document
+- **7ce612f** [2026-11-30] *Shidou Le*: chore: init design document
+- **31a9b64** [2026-11-27] *Shidou Le*: chore: update report week 8
 - **c7b0808** [2026-11-27] *Shidou Le*: chore: update testing document
 - **24c6856** [2026-11-26] *Shidou Le*: chore: update requirements
 - **b509c4a** [2026-11-26] *Shidou Le*: chore: add bug analysis 1
