@@ -1,4 +1,4 @@
-// AI-assisted: see AI09, AI10, AI13, AI14, AI31, AI34, AI35, AI36, AI39, AI40, AI41, AI44
+// AI-assisted: see AI09, AI10, AI13, AI14, AI31, AI34, AI35, AI36, AI39, AI40, AI41, AI43, AI44
 
 #include <iostream>
 #include <utility>
@@ -219,7 +219,7 @@ UI::UI() {
 
     //Init option buttons for choosing mode
     btn_pvp = { { 390, 250, 500, 100 }, "Play against Friend" };
-    btn_pve = { { 390, 400, 500, 100 }, "Play against Seol" };
+    btn_pve = { { 390, 400, 500, 100 }, "Play against Computer" };
 
     //Init option buttons for choosing difficulty
     btn_easy = { { 390, 250, 500, 100 }, "Easy" };

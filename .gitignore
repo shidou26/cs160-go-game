@@ -4,6 +4,7 @@
 !/docs/**/*.cls
 !/docs/**/*.tex
 !/docs/**/*.md
+!/docs/**/*.pdf
 !/docs/**/images/**
 !/docs/**/sections/**
 
