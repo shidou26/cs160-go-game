@@ -34,8 +34,6 @@ Repository: https://github.com/shidou26/cs160-go-game (branch `main`, 87 commits
 
 ## Full Commit Logs
 
-Format: `hash` date (author name): commit message
-
 ### Lê Hồng Anh (shidou26), 62 commits
 
 - `8877cce` 2026-12-06 (Shidou Le): chore: clean up

@@ -1,7 +1,5 @@
 # AI Usage Declaration
 
-Both members used AI tools during the project. This document explains how each member used AI and how they worked with it, followed by each member's full AI interaction log.
-
 ## Lê Hồng Anh (26125003)
 
 **Did I use AI?** Yes, in 38 logged interactions.
