@@ -1,4 +1,4 @@
-% AI-assisted: see AI50
+% AI-assisted: see AI53
 \section{Design Document}
 
 \subsection{Program Structure}
@@ -56,12 +56,14 @@ Each recorded move uses the \texttt{Move} struct, also declared in \texttt{inclu
     \item \texttt{captured\_\allowbreak stones}: A vector of integer coordinate pairs identifying the opponent stones captured by the move. These positions are used to remove stones when applying the move and restore them when undoing it.
 \end{itemize}
 
+\clearpage
 \subsection{Program Flow}
 
-\begin{figure}[htbp]
-\centering
+\begin{center}
 \includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{images/program_flow.png}
-\end{figure}
+\end{center}
+
+\clearpage
 
 \begingroup
 \sloppy

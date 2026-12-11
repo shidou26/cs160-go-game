@@ -1,4 +1,4 @@
-% AI-assisted: see AI47, AI49, AI51
+% AI-assisted: see AI49, AI50, AI52, AI54
 \begin{landscape}
 \section{Testing Document}
 \begingroup
@@ -103,7 +103,7 @@ This document verifies all implemented features of our C++17 Go application (\te
 \hline
 \texttt{S2-06} & [Normal] Verify PvP mode selection starts match directly & App on MODE menu after choosing size & Click 'Play against Friend' & Sets mode=PVP and transitions to PLAYING & PvP match started immediately on PLAYING screen & \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak ), Board::\allowbreak set\_\allowbreak mode(\allowbreak )} & Pass \\
 \hline
-\texttt{S2-07} & [Normal] Verify PvE mode navigates to Difficulty then PLAYING & App on MODE menu & Click 'Play against Seol', then click 'Hard' & Opens DIFFICULTY menu, sets Hard, enters PLAYING & Difficulty menu opened and PvE Hard match began & \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak ), Board::\allowbreak set\_\allowbreak difficulty(\allowbreak )} & Pass \\
+\texttt{S2-07} & [Normal] Verify PvE mode navigates to Difficulty then PLAYING & App on MODE menu & Click 'Play against Computer', then click 'Hard' & Opens DIFFICULTY menu, sets Hard, enters PLAYING & Difficulty menu opened and PvE Hard match began & \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak ), Board::\allowbreak set\_\allowbreak difficulty(\allowbreak )} & Pass \\
 \hline
 \texttt{S2-08} & [Boundary] Verify Settings Ok returns to previous phase and Back returns to Start & Active PLAYING match & Click Settings $\rightarrow$ Ok, then click Back & Ok resumes PLAYING; Back returns to START menu & Returned cleanly to PLAYING then START & \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak )} & Pass \\
 \hline
@@ -173,7 +173,7 @@ This document verifies all implemented features of our C++17 Go application (\te
 \hline
 \texttt{S3b-07} & [Boundary] Verify: Board size stays 13x13 & Active board with prior moves/state & Reset on a 13x13 game & Board size stays 13x13 & Matched expected (Board size stays 13x13); verified by logic\_tests.cpp & \texttt{Board::\allowbreak reset(\allowbreak ), UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak )} & Pass \\
 \hline
-\texttt{S3b-08} & [Special] Verify Back to Start from Game Over resets match & GAMEOVER screen after 2 passes & Click 'Back to Start' & Resets board to empty and returns to START menu & Board cleared and START menu displayed & \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak ), Board::\allowbreak reset(\allowbreak )} & Pass \\
+\texttt{S3b-08} & [Special] Verify Return to title screen from Game Over resets match & GAMEOVER screen after 2 passes & Click 'Return to title screen' & Resets board to empty and returns to START menu & Board cleared and START menu displayed & \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click(\allowbreak ), Board::\allowbreak reset(\allowbreak )} & Pass \\
 \hline
 \end{longtable}
 \end{center}
