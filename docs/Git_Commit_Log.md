@@ -12,7 +12,6 @@ Repository: https://github.com/shidou26/cs160-go-game (branch `main`, 87 commits
 - **Number of commits:** 62
 - **Estimated contribution:** 55%
 - **Demo videos:**
-  - Video 2: Basic play in two-player mode: TODO: add link
   - Video 3: Go rules (capture, suicide, ko): TODO: add link
   - Video 4: Passing, end of game and scoring: TODO: add link
   - Video 5: Undo, redo and reset: TODO: add link
@@ -28,6 +27,7 @@ Repository: https://github.com/shidou26/cs160-go-game (branch `main`, 87 commits
 - **Estimated contribution:** 45%
 - **Demo videos:**
   - Video 1: Starting a game and navigating: TODO: add link
+  - Video 2: Basic play in two-player mode: TODO: add link
   - Video 6: Playing against the AI (Easy, Medium, Hard): TODO: add link
   - Video 8: Settings: TODO: add link
 - **Work description:** Built most of the user interface and the computer opponent: the board UI, board resizing (9x9, 13x13, 19x19), game modes and difficulty levels, the CPU rework (Minimax with alpha-beta pruning), the game's visual redesign with theme, board and stone selection, button sizes and hover effects, the captured-stone notification, new music, and sound-effect selection. Also kept the AI usage declaration and the commit log, and wrote the testing document and code modification sections of the report.

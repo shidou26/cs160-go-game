@@ -769,7 +769,7 @@ void UI::draw_ending(const Board &board) {
     }
     else {
         draw_centered_text("Black Wins", panel.y + 164.0f, 36);
-        draw_centered_text(TextFormat("by %.1f komi", final_score.first - final_score.second),
+        draw_centered_text(TextFormat("by %.1f points", final_score.first - final_score.second),
                            panel.y + 220.0f, 28);
     }
 
