@@ -33,7 +33,7 @@ This document verifies all implemented features of our C++17 Go application (\te
     \begin{itemize}
         \item \textbf{172 automated logic tests} were compiled and executed directly against the submitted C++ source files (\texttt{src/\allowbreak board.\allowbreak cpp}, \texttt{src/\allowbreak rule.\allowbreak cpp}, \texttt{src/\allowbreak score.\allowbreak cpp}, \texttt{src/\allowbreak zobrist\_\allowbreak hash.\allowbreak cpp}, \texttt{src/\allowbreak cpu.\allowbreak cpp}) using \texttt{tests/\allowbreak logic\_\allowbreak tests.\allowbreak cpp} (172/172 passed; raw log in \texttt{tests/\allowbreak test\_\allowbreak results.\allowbreak txt}).
         \item \textbf{40 interactive GUI/Audio/Persistence tests} were executed manually on \texttt{Game.\allowbreak exe} (40/40 passed).
-        \item \textbf{24 real program outputs} (3 representative cases per Core Game Logic feature showing before/after board states) were generated directly by \texttt{tests/\allowbreak generate\_\allowbreak evidence.\allowbreak cpp} into \texttt{tests/\allowbreak evidence\_\allowbreak outputs.\allowbreak txt} and included verbatim in Section~\ref{sec:testing-evidence}.
+        \item \textbf{24 real Before/After GUI screenshots and program outputs} (3 representative cases per Core Game Logic feature covering Normal, Invalid, and Boundary/Special scenarios) were captured directly from the compiled Raylib game via \texttt{tests/\allowbreak capture\_\allowbreak evidence\_\allowbreak screenshots.\allowbreak cpp} into \texttt{docs/\allowbreak report/\allowbreak images/\allowbreak evidence/} and \texttt{tests/\allowbreak generate\_\allowbreak evidence.\allowbreak cpp}, and are presented in Section~\ref{sec:testing-evidence}.
     \end{itemize}
 \end{itemize}
 
@@ -881,300 +881,275 @@ This document verifies all implemented features of our C++17 Go application (\te
 \end{center}
 
 \newpage
-\subsection{Test Evidence (Core Game Logic Program Outputs)}
+\subsection{Test Evidence (Actual Program Screenshots and Outputs)}
 \label{sec:testing-evidence}
 
-Per the specification, this section provides verbatim outputs generated directly by our compiled C++ engine (\texttt{tests/\allowbreak generate\_\allowbreak evidence.\allowbreak cpp}) for \textbf{three representative test cases per Core Game Logic feature} (24 outputs total), covering Normal, Invalid, and Boundary/Special cases and clearly displaying both the \textbf{Initial Board} and \textbf{Resulting Board} (\texttt{.} = empty, \texttt{X} = Black, \texttt{O} = White).
+Per the specification, this section presents \textbf{actual before-and-after GUI screenshots} captured directly from our compiled C++17 / Raylib game (\texttt{tests/\allowbreak capture\_\allowbreak evidence\_\allowbreak screenshots.\allowbreak cpp}) together with verified state outputs (\texttt{tests/\allowbreak generate\_\allowbreak evidence.\allowbreak cpp}) for \textbf{three representative test cases per Core Game Logic feature} (24 cases total across 8 features), covering Normal, Invalid, and Boundary/Special scenarios.
 
 \subsubsection*{Stone Placement}
-\textbf{Evidence C1-01 (Normal Case):}
-\begin{lstlisting}
-Action: place_stone(4, 4) as Black on empty 9x9
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6                 2 3 4 5 6
- 2  . . . . .              2  . . . . .
- 3  . . . . .              3  . . . . .
- 4  . . . . .              4  . . X . .
- 5  . . . . .              5  . . . . .
- 6  . . . . .              6  . . . . .
-Output: place_stone(4,4)=true, cell(4,4)='X', next_turn=2
-\end{lstlisting}
-\textbf{Evidence C1-02 (Invalid Case):}
-\begin{lstlisting}
-Action: place_stone(4, 4) as White on occupied cell
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6                 2 3 4 5 6
- 2  . . . . .              2  . . . . .
- 3  . . . . .              3  . . . . .
- 4  . . X . .              4  . . X . .
- 5  . . . . .              5  . . . . .
- 6  . . . . .              6  . . . . .
-Output: place_stone(4,4)=false, cell(4,4)='X' (unchanged), turn=2
-\end{lstlisting}
-\textbf{Evidence C1-05 (Boundary Case):}
-\begin{lstlisting}
-Action: place_stone(0, 0) at top-left corner
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3                   0 1 2 3
- 0  . . . .                0  X . . .
- 1  . . . .                1  . . . .
- 2  . . . .                2  . . . .
- 3  . . . .                3  . . . .
-Output: place_stone(0,0)=true, cell(0,0)='X', next_turn=2
-\end{lstlisting}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C1-01 (Normal Case):} \texttt{place\_stone(4, 4)} as Black on empty 9x9 $\rightarrow$ \texttt{true}, \texttt{cell(4,4)='X'}, \texttt{next\_turn=2}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C1-01.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C1-02 (Invalid Case):} \texttt{place\_stone(4, 4)} as White on occupied cell $\rightarrow$ \texttt{false}, \texttt{cell(4,4)='X'} (unchanged), \texttt{turn=2}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C1-02.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C1-05 (Boundary Case):} \texttt{place\_stone(0, 0)} at top-left corner $\rightarrow$ \texttt{true}, \texttt{cell(0,0)='X'}, \texttt{next\_turn=2}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C1-05.png}
+\end{minipage}\par\vspace{8pt}
+
 \subsubsection*{Move Validation}
-\textbf{Evidence C2-01 (Normal Case):}
-\begin{lstlisting}
-Action: add_move(board, Move(4, 4, BLACKSTONE))
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6                 2 3 4 5 6
- 2  . . . . .              2  . . . . .
- 3  . . . . .              3  . . . . .
- 4  . . . . .              4  . . X . .
- 5  . . . . .              5  . . . . .
- 6  . . . . .              6  . . . . .
-Output: return_code=0 (0=LEGAL), cell(4,4)='X'
-\end{lstlisting}
-\textbf{Evidence C2-03 (Invalid Case):}
-\begin{lstlisting}
-Action: add_move(board, Move(20, 20, BLACKSTONE)) out-of-bounds on 19x19
-INITIAL BOARD:            RESULTING BOARD:
-   15161718                  15161718
-15  . . . .               15  . . . .
-16  . . . .               16  . . . .
-17  . . . .               17  . . . .
-18  . . . .               18  . . . .
-Output: return_code=1 (1=INVALID), in_board(20,20)=false
-\end{lstlisting}
-\textbf{Evidence C2-07 (Special Case):}
-\begin{lstlisting}
-Action: add_move(board, Move(4, 2, BLACKSTONE)) zero-liberty capture
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3 4                 0 1 2 3 4
- 2  . . . . .              2  . . . . .
- 3  . X O . .              3  . X O . .
- 4  X O . O .              4  X . X O .
- 5  . X O . .              5  . X O . .
- 6  . . . . .              6  . . . . .
-Output: return_code=0 (0=LEGAL, capture-before-suicide), white_captured=1
-\end{lstlisting}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C2-01 (Normal Case):} \texttt{add\_move(board, Move(4, 4, BLACKSTONE))} $\rightarrow$ \texttt{return\_code=0} (LEGAL), \texttt{cell(4,4)='X'}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C2-01.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C2-03 (Invalid Case):} \texttt{add\_move(board, Move(20, 20, BLACKSTONE))} out-of-bounds on 19x19 $\rightarrow$ \texttt{return\_code=1} (INVALID), \texttt{in\_board(20,20)=false}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C2-03.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C2-07 (Special Case):} \texttt{add\_move(board, Move(4, 2, BLACKSTONE))} zero-liberty capture $\rightarrow$ \texttt{return\_code=0} (capture-before-suicide), \texttt{white\_captured=1}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C2-07.png}
+\end{minipage}\par\vspace{8pt}
+
 \subsubsection*{Connected Stone Detection}
-\textbf{Evidence C3-01 (Normal Case):}
-\begin{lstlisting}
-Action: White plays (4,6) closing last liberty of 2-stone Black group (4,4)-(4,5)
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6 7               2 3 4 5 6 7
- 2  . . . . . .            2  . . . . . .
- 3  . . O O . .            3  . . O O . .
- 4  . O X X . .            4  . O . . O .
- 5  . . O O . .            5  . . O O . .
- 6  . . . . . .            6  . . . . . .
-Output: black_captured=2 (both (4,4) and (4,5) removed as one BFS component)
-\end{lstlisting}
-\textbf{Evidence C3-02 (Boundary/Non-Connected Case):}
-\begin{lstlisting}
-Action: White plays (5,4) capturing (4,4) while Black (5,5) is diagonal
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6                 2 3 4 5 6
- 2  . . . . .              2  . . . . .
- 3  . . O . .              3  . . O . .
- 4  . O X O .              4  . O . O .
- 5  . . . X .              5  . . O X .
- 6  . . . . .              6  . . . . .
-Output: black_captured=1, cell(4,4)='.', cell(5,5)='X' (diagonal not connected)
-\end{lstlisting}
-\textbf{Evidence C3-06 (Special Case):}
-\begin{lstlisting}
-Action: Black plays (0,1) capturing two separate White groups (0,0) and (0,2)
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3 4                 0 1 2 3 4
- 0  O . O X .              0  . X . X .
- 1  X . X . .              1  X . X . .
- 2  . . . . .              2  . . . . .
- 3  . . . . .              3  . . . . .
-Output: white_captured=2, cell(0,0)='.', cell(0,2)='.'
-\end{lstlisting}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C3-01 (Normal Case):} White plays \texttt{(4, 6)} closing last liberty of 2-stone Black group \texttt{(4,4)-(4,5)} $\rightarrow$ \texttt{black\_captured=2} (both removed as one BFS group).\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C3-01.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C3-02 (Boundary/Non-Connected Case):} White plays \texttt{(5, 4)} capturing \texttt{(4,4)} while diagonal Black \texttt{(5,5)} stays alive $\rightarrow$ \texttt{black\_captured=1}, \texttt{cell(5,5)='X'}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C3-02.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C3-06 (Special Case):} Black plays \texttt{(0, 1)} capturing two separate White groups \texttt{(0,0)} and \texttt{(0,2)} simultaneously $\rightarrow$ \texttt{white\_captured=2}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C3-06.png}
+\end{minipage}\par\vspace{8pt}
+
 \subsubsection*{Liberty Detection and Counting}
-\textbf{Evidence C4-01 (Normal Case):}
-\begin{lstlisting}
-Action: White plays (4,3) reducing Black (4,4) from 2 liberties to 1 (Atari)
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6                 2 3 4 5 6
- 2  . . . . .              2  . . . . .
- 3  . . O . .              3  . . O . .
- 4  . . X . .              4  . O X . .
- 5  . . O . .              5  . . O . .
- 6  . . . . .              6  . . . . .
-Output: cell(4,4)='X' (alive, 1 liberty at (4,5)), black_captured=0
-\end{lstlisting}
-\textbf{Evidence C4-04 (Boundary Case):}
-\begin{lstlisting}
-Action: White plays (1,0) filling the 2nd and final liberty of corner stone (0,0)
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3                   0 1 2 3
- 0  X O . .                0  . O . .
- 1  . . . .                1  O . . .
- 2  . . . .                2  . . . .
- 3  . . . .                3  . . . .
-Output: cell(0,0)='.' (0 liberties -> captured), black_captured=1
-\end{lstlisting}
-\textbf{Evidence C4-06 (Special Case):}
-\begin{lstlisting}
-Action: White closes all outside liberties of corner group with internal eye at (0,0)
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3                   0 1 2 3
- 0  . X O .                0  . X O .
- 1  X X O .                1  X X O .
- 2  O . . .                2  O O . .
- 3  . . . .                3  . . . .
-Output: group stays alive via eye liberty at (0,0), black_captured=0
-\end{lstlisting}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C4-01 (Normal Case):} White plays \texttt{(4, 3)} reducing Black \texttt{(4,4)} from 2 liberties to 1 (Atari) $\rightarrow$ \texttt{cell(4,4)='X'} (alive, 1 liberty at \texttt{(4,5)}), \texttt{black\_captured=0}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C4-01.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C4-04 (Boundary Case):} White plays \texttt{(1, 0)} filling the 2nd and final liberty of corner stone \texttt{(0,0)} $\rightarrow$ \texttt{cell(0,0)='.'} (captured), \texttt{black\_captured=1}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C4-04.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C4-06 (Special Case):} White closes all outside liberties of corner Black group with internal eye at \texttt{(0,0)} $\rightarrow$ group stays alive via eye liberty at \texttt{(0,0)}, \texttt{black\_captured=0}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C4-06.png}
+\end{minipage}\par\vspace{8pt}
+
 \subsubsection*{Stone Capturing}
-\textbf{Evidence C5-02 (Normal Case):}
-\begin{lstlisting}
-Action: Black plays (4,5) capturing surrounded White stone (4,4)
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6                 2 3 4 5 6
- 2  . . . . .              2  . . . . .
- 3  . . X . .              3  . . X . .
- 4  . X O . .              4  . X . X .
- 5  . . X . .              5  . . X . .
- 6  . . . . .              6  . . . . .
-Output: cell(4,4)='.', white_captured=1
-\end{lstlisting}
-\textbf{Evidence C5-05 (Boundary Case):}
-\begin{lstlisting}
-Action: Black plays (1,0) capturing White corner stone (0,0)
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3                   0 1 2 3
- 0  O X . .                0  . X . .
- 1  . . . .                1  X . . .
- 2  . . . .                2  . . . .
- 3  . . . .                3  . . . .
-Output: cell(0,0)='.', white_captured=1
-\end{lstlisting}
-\textbf{Evidence C5-06 (Special Case):}
-\begin{lstlisting}
-Action: White plays inside single eye (0,0) capturing 3-stone Black group
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3                   0 1 2 3
- 0  . X O .                0  O . O .
- 1  X X O .                1  . . O .
- 2  O O . .                2  O O . .
- 3  . . . .                3  . . . .
-Output: black_captured=3, cell(0,0)='O', Black stones removed
-\end{lstlisting}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C5-02 (Normal Case):} Black plays \texttt{(4, 5)} capturing surrounded White stone \texttt{(4,4)} $\rightarrow$ \texttt{cell(4,4)='.'}, \texttt{white\_captured=1}, toast banner shown.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C5-02.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C5-05 (Boundary Case):} Black plays \texttt{(1, 0)} capturing White corner stone \texttt{(0,0)} $\rightarrow$ \texttt{cell(0,0)='.'}, \texttt{white\_captured=1}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C5-05.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C5-06 (Special Case):} White plays inside single eye \texttt{(0, 0)} capturing 3-stone Black group $\rightarrow$ \texttt{black\_captured=3}, \texttt{cell(0,0)='O'}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C5-06.png}
+\end{minipage}\par\vspace{8pt}
+
 \subsubsection*{Suicide Rule}
-\textbf{Evidence C6-01 (Invalid Case):}
-\begin{lstlisting}
-Action: Black tries place_stone(4,4) inside 4 White stones
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6                 2 3 4 5 6
- 2  . . . . .              2  . . . . .
- 3  . . O . .              3  . . O . .
- 4  . O . O .              4  . O . O .
- 5  . . O . .              5  . . O . .
- 6  . . . . .              6  . . . . .
-Output: place_stone(4,4)=false (REJECTED suicide), turn=1
-\end{lstlisting}
-\textbf{Evidence C6-02 (Boundary Case):}
-\begin{lstlisting}
-Action: Black tries place_stone(0,0) in surrounded corner
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3                   0 1 2 3
- 0  . O . .                0  . O . .
- 1  O . . .                1  O . . .
- 2  . . . .                2  . . . .
- 3  . . . .                3  . . . .
-Output: place_stone(0,0)=false (REJECTED corner suicide), cell(0,0)='.'
-\end{lstlisting}
-\textbf{Evidence C6-06 (Special Case):}
-\begin{lstlisting}
-Action: Black plays (4,2) with 0 immediate liberties but captures White (4,1)
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3 4                 0 1 2 3 4
- 2  . . . . .              2  . . . . .
- 3  . X O . .              3  . X O . .
- 4  X O . O .              4  X . X O .
- 5  . X O . .              5  . X O . .
- 6  . . . . .              6  . . . . .
-Output: place_stone(4,2)=true (ALLOWED capture), white_captured=1
-\end{lstlisting}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C6-01 (Invalid Case):} Black tries \texttt{place\_stone(4, 4)} inside 4 White stones $\rightarrow$ \texttt{false} (REJECTED suicide), \texttt{turn=1}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C6-01.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C6-02 (Boundary Case):} Black tries \texttt{place\_stone(0, 0)} in surrounded corner $\rightarrow$ \texttt{false} (REJECTED corner suicide), \texttt{cell(0,0)='.'}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C6-02.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C6-06 (Special Case):} Black plays \texttt{(4, 2)} with 0 immediate liberties but captures White \texttt{(4,1)} $\rightarrow$ \texttt{true} (ALLOWED capture), \texttt{white\_captured=1}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C6-06.png}
+\end{minipage}\par\vspace{8pt}
+
 \subsubsection*{Ko Rule}
-\textbf{Evidence C7-02 (Invalid Case):}
-\begin{lstlisting}
-Action: White immediately attempts place_stone(4,1) to recapture Ko
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3 4                 0 1 2 3 4
- 2  . . . . .              2  . . . . .
- 3  . X O . .              3  . X O . .
- 4  X . X O .              4  X . X O .
- 5  . X O . .              5  . X O . .
- 6  . . . . .              6  . . . . .
-Output: place_stone(4,1)=false (REJECTED Ko violation), turn=2
-\end{lstlisting}
-\textbf{Evidence C7-04 (Normal Case):}
-\begin{lstlisting}
-Action: check_ko_rule(board) right after Black captures Ko at (4,2)
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3 4                 0 1 2 3 4
- 2  . . . . .              2  . . . . .
- 3  . X O . .              3  . X O . .
- 4  X . X O .              4  X . X O .
- 5  . X O . .              5  . X O . .
- 6  . . . . .              6  . . . . .
-Output: check_ko_rule()=(4,1), board unchanged
-\end{lstlisting}
-\textbf{Evidence C7-03 (Special Case):}
-\begin{lstlisting}
-Action: After Ko threat exchange (8,8)-(8,6), White recaptures at (4,1)
-INITIAL BOARD:            RESULTING BOARD:
-    0 1 2 3 4                 0 1 2 3 4
- 2  . . . . .              2  . . . . .
- 3  . X O . .              3  . X O . .
- 4  X . X O .              4  X O . O .
- 5  . X O . .              5  . X O . .
- 6  . . . . .              6  . . . . .
-Output: place_stone(4,1)=true (ALLOWED after exchange), cell(4,2)='.'
-\end{lstlisting}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C7-02 (Invalid Case):} White immediately attempts \texttt{place\_stone(4, 1)} on highlighted red Ko square $\rightarrow$ \texttt{false} (REJECTED Ko violation), \texttt{turn=2}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C7-02.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C7-04 (Normal Case):} \texttt{check\_ko\_rule(board)} right after Black captures Ko at \texttt{(4, 2)} $\rightarrow$ returns \texttt{(4,1)}, board highlights red warning square.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C7-04.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C7-03 (Special Case):} After Ko threat exchange \texttt{(8,8)-(8,6)}, White legally recaptures at \texttt{(4, 1)} $\rightarrow$ \texttt{true} (ALLOWED), \texttt{cell(4,2)='.'}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C7-03.png}
+\end{minipage}\par\vspace{8pt}
+
 \subsubsection*{Passing and Game Termination}
-\textbf{Evidence C8-01 (Normal Case):}
-\begin{lstlisting}
-Action: White presses Pass once after Black plays (4,4)
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6                 2 3 4 5 6
- 2  . . . . .              2  . . . . .
- 3  . . . . .              3  . . . . .
- 4  . . X . .              4  . . X . .
- 5  . . . . .              5  . . . . .
- 6  . . . . .              6  . . . . .
-Output: pass_count=1 (game continues), next_turn=1
-\end{lstlisting}
-\textbf{Evidence C8-02 (Special Case):}
-\begin{lstlisting}
-Action: Second consecutive Pass triggers game over
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6                 2 3 4 5 6
- 2  . . . . .              2  . . . . .
- 3  . . . . .              3  . . . . .
- 4  . . X . .              4  . . X . .
- 5  . . . . .              5  . . . . .
- 6  . . . . .              6  . . . . .
-Output: pass_count=2 -> GAMEOVER, score=(Black:80.000000, White:6.500000)
-\end{lstlisting}
-\textbf{Evidence C8-03 (Boundary Case):}
-\begin{lstlisting}
-Action: Black passes (pass=1), then White places stone at (4,4)
-INITIAL BOARD:            RESULTING BOARD:
-    2 3 4 5 6                 2 3 4 5 6
- 2  . . . . .              2  . . . . .
- 3  . . . . .              3  . . . . .
- 4  . . . . .              4  . . O . .
- 5  . . . . .              5  . . . . .
- 6  . . . . .              6  . . . . .
-Output: pass_count=0 (reset to 0), next_turn=1
-\end{lstlisting}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C8-01 (Normal Case):} White presses Pass once after Black plays \texttt{(4, 4)} $\rightarrow$ \texttt{pass\_count=1} (game continues), \texttt{next\_turn=1}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C8-01.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C8-02 (Special Case):} Second consecutive Pass triggers Game Over screen $\rightarrow$ \texttt{pass\_count=2}, \texttt{Black Wins by 73.5 points} (\texttt{80.0} vs \texttt{6.5} Komi).\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C8-02.png}
+\end{minipage}\par\vspace{8pt}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\textbf{Evidence C8-03 (Boundary Case):} Black passes (\texttt{pass=1}), then White places stone at \texttt{(4, 4)} $\rightarrow$ \texttt{pass\_count=0} (reset to 0), \texttt{next\_turn=1}.\par\vspace{3pt}
+\includegraphics[width=0.64\linewidth,keepaspectratio]{images/evidence/C8-03.png}
+\end{minipage}\par\vspace{8pt}
+
+\endgroup
+\end{landscape}
+\subsection{Bug Analysis}
+
+\subsubsection*{Bug Report: B01}
+\begin{itemize}
+    \item \textbf{Problem Description:} While playtesting the game in PvE mode, clicking \texttt{Undo} appeared to do nothing: the AI immediately replaced the stone that had just been removed.
+    \item \textbf{Steps to Reproduce:}
+    \begin{enumerate}
+        \item Start a new game in PvE mode.
+        \item Place a Black stone on the board and wait for the AI's White reply.
+        \item Place another Black stone and wait for the AI to respond so it is the player's turn again.
+        \item Click \texttt{Undo}. Previously, only one stone disappeared and the AI immediately moved again.
+    \end{enumerate}
+    \item \textbf{Related Function:} \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click} in \texttt{src/\allowbreak ui.\allowbreak cpp} (lines 1204--1211, Undo button handler).
+    \item \textbf{Cause:} The original handler popped only the most recent move from \texttt{move\_list}, which was the AI's reply, switching \texttt{turn} back to White (AI). On the next frame in \texttt{main.cpp}, \texttt{!board.is\_human\_turn()} triggered and the AI immediately generated a new move.
+    \item \textbf{Solution:} When \texttt{board.get\_mode() == GameMode::PVE}, invoke \texttt{board.undo\_move(true)} a second time so both the AI's reply and the human player's preceding move are reverted cleanly.
+\end{itemize}
+
+\textbf{Relevant C++ Code (Before and After Correction):}
+\begin{minted}[frame=lines, linenos, fontsize=\small, breaklines]{c++}
+// BEFORE (undid only 1 move, returning turn to AI):
+if (CheckCollisionPointRec(mouse_pos, btn_undo.bounds)) {
+    Audio::play(SFX::CLICK);
+    board.undo_move(true);
+    return true;
+}
+
+// AFTER (src/ui.cpp, lines 1204-1211: undoes AI reply + human move in PvE):
+if (CheckCollisionPointRec(mouse_pos, btn_undo.bounds)) {
+    Audio::play(SFX::CLICK);
+    board.undo_move(true);
+    if (board.get_mode() == GameMode::PVE) {
+        board.undo_move(true);
+    }
+    return true;
+}
+\end{minted}
+
+\begin{itemize}
+    \item \textbf{Verification:} Tested manually in PvE mode (test case \texttt{A1-06}) and verified by automated logic tests checking two-ply rollback in PvE: clicking \texttt{Undo} reverts both the AI reply and the player's previous stone, keeping the turn on Black.
+\end{itemize}
+
 \newpage
+\subsubsection*{Bug Report: B02}
+\begin{itemize}
+    \item \textbf{Problem Description:} While testing the Load menu, after clicking the \texttt{Return to title screen} button, the game briefly returned to the title screen before immediately reopening the Load menu.
+    \item \textbf{Steps to Reproduce:}
+    \begin{enumerate}
+        \item Start the game and open the Load Game menu.
+        \item Click the \texttt{Return to title screen} button at the bottom of the menu.
+        \item Previously, the game briefly showed the Start screen and jumped right back into \texttt{GamePhase::\allowbreak LOADING}.
+    \end{enumerate}
+    \item \textbf{Related Function:} \texttt{main()} game loop in \texttt{src/\allowbreak main.\allowbreak cpp} (lines 59--80, Save/Load phase handler).
+    \item \textbf{Cause:} Clicking \texttt{Return to title screen} inside \texttt{handle\_\allowbreak option\_\allowbreak click} changed \texttt{phase} to \texttt{GamePhase::\allowbreak START}, but the loop executed \texttt{if (phase != ...) continue;} and skipped \texttt{BeginDrawing()}/\allowbreak \texttt{EndDrawing()} for that frame. Because Raylib updates/resets per-frame input state inside \texttt{EndDrawing()}, \texttt{IsMouseButtonPressed(\allowbreak MOUSE\_\allowbreak BUTTON\_\allowbreak LEFT)} stayed \texttt{true} on the next iteration, triggering a ghost click on the Start menu.
+    \item \textbf{Solution:} Remove the premature \texttt{continue;} statement so \texttt{EndDrawing()} executes cleanly at the end of the iteration and flushes the mouse press state.
+\end{itemize}
+
+\textbf{Relevant C++ Code (Before and After Correction):}
+\begin{minted}[frame=lines, linenos, fontsize=\small, breaklines]{c++}
+// BEFORE (premature continue skipped EndDrawing(), leaving mouse state stale):
+if (phase == GamePhase::SAVING || phase == GamePhase::LOADING) {
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        Vector2 mouse_pos = GetMousePosition();
+        user_interface.handle_option_click(mouse_pos, phase, board);
+    }
+    if (phase != GamePhase::SAVING && phase != GamePhase::LOADING) continue; // BUG
+
+    BeginDrawing();
+    ClearBackground(user_interface.get_background_color());
+    if (phase == GamePhase::SAVING) user_interface.draw_saving();
+    else user_interface.draw_loading();
+    EndDrawing();
+}
+
+// AFTER (src/main.cpp, lines 59-80: render cycle finishes and resets input state):
+if (phase == GamePhase::SAVING) {
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        Vector2 mouse_pos = GetMousePosition();
+        user_interface.handle_option_click(mouse_pos, phase, board);
+    }
+    BeginDrawing();
+    ClearBackground(user_interface.get_background_color());
+    user_interface.draw_saving();
+    EndDrawing();
+} else if (phase == GamePhase::LOADING) {
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        Vector2 mouse_pos = GetMousePosition();
+        user_interface.handle_option_click(mouse_pos, phase, board);
+    }
+    BeginDrawing();
+    ClearBackground(user_interface.get_background_color());
+    user_interface.draw_loading();
+    EndDrawing();
+}
+\end{minted}
+
+\begin{itemize}
+    \item \textbf{Verification:} Opened the Load menu in \texttt{Game.exe}, clicked \texttt{Return to title screen}, and confirmed the application transitions cleanly to the Title screen and stays idle without reopening \texttt{LOADING}.
+\end{itemize}
+
+\begin{landscape}
+\begingroup
+\setlength{\tabcolsep}{5pt}
 \subsection{Testing Summary}
 
 The following table summarizes the execution results across all 23 implemented features. All \textbf{212 / 212} test cases passed with \textbf{0 failed cases}. Known scope limitations are documented in the rightmost column.
@@ -1244,79 +1219,5 @@ Advanced & Loading games (state restoration, invalid files) & 10 & 10 & 0 & None
 \hline
 \end{longtable}
 \end{center}
-
 \endgroup
 \end{landscape}
-\subsection{Bug Analysis}
-
-\subsubsection*{Bug Report: B01}
-
-Bug B01 was found while playtesting the game in PvE mode. Clicking Undo appears to do nothing: the AI immediately replaces the stone that was just removed.
-
-The bug can be reproduced by following these steps:
-\begin{enumerate}
-    \item Start a new game in PvE mode.
-    \item The player places a stone on the board.
-    \item The AI makes a move.
-    \item The player places another stone on the board.
-    \item Wait for the AI to respond so that it is the player's turn again.
-    \item The player tries to remove the stone by clicking Undo.
-    \item The stone is not removed, and the game continues as if nothing happened.
-\end{enumerate}
-
-The function that is responsible for this bug is \texttt{UI::\allowbreak handle\_\allowbreak option\_\allowbreak click} in the switch case for the Undo button. The old handler undid only the most recent move, which was the AI's move, and returned the turn to the AI. The AI then immediately played again, so the player's preceding move remained on the board.
-
-The fix checks whether the game is in PvE mode and, if so, calls the undo function twice to undo both the AI's move and the player's move. This will ensure that both the player's and AI's moves are undone when the Undo button is clicked.
-
-To verify the fix, follow these steps:
-\begin{enumerate}
-    \item Start a new game in PvE mode.
-    \item The player places a stone on the board.
-    \item The AI makes a move.
-    \item The player places another stone on the board.
-    \item Wait for the AI to respond so that it is the player's turn again.
-    \item The player clicks Undo.
-    \item The last two moves (the player's and the AI's) are undone, and the board returns to the state before the last two moves were made.
-\end{enumerate}
-
-\newpage
-\subsubsection*{Bug Report: B02}
-
-Bug B02 was found while testing the load menu. After clicking the \texttt{Return to title screen} button, the game briefly returns to the title screen before reopening the load menu.
-
-The bug can be reproduced by following these steps:
-\begin{enumerate}
-    \item Start the game and go to the load menu.
-    \item Click the \texttt{Return to title screen} button at the bottom of the menu.
-    \item The game briefly returns to the title screen before reopening the load menu.
-\end{enumerate}
-
-The bug originates in the main function. In the affected version, the game loop called the save/load menu handler as follows:
-\begin{minted}[frame=lines, linenos, fontsize=\normalsize, breaklines]{c++}
-if (phase == GamePhase::SAVING || phase == GamePhase::LOADING) {
-    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        Vector2 mouse_pos = user_interface.get_virtual_mouse();
-        user_interface.handle_option_click(mouse_pos, phase, board);
-    }
-    if (phase != GamePhase::SAVING && phase != GamePhase::LOADING) continue; //this line causes the bug
-
-    BeginDrawing();
-    ClearBackground(user_interface.get_background_color());
-    if (phase == GamePhase::SAVING) {
-        user_interface.draw_saving();
-    } else {
-        user_interface.draw_loading();
-    }
-    EndDrawing();
-}
-\end{minted}
-The bug occurs because the \texttt{handle\_\allowbreak option\_\allowbreak click} function changes the phase to \texttt{START} when the \texttt{Return to title screen} button is clicked, but the game loop uses \texttt{continue} to skip the rendering of the load menu, preventing the mouse-button state from being refreshed. On the next iteration, \texttt{IsMouseButtonPressed} still returns true, so the same click immediately reopens the load menu.
-
-The bug can be fixed by removing the \texttt{continue} statement in the game loop. This will ensure that the load menu is rendered before the next loop iteration, and the \texttt{IsMouseButtonPressed} state is flushed properly.
-
-To verify the fix, follow these steps:
-\begin{enumerate}
-    \item Start the game and go to the load menu.
-    \item Click the \texttt{Return to title screen} button at the bottom of the menu.
-    \item The game returns to the title screen and stays there.
-\end{enumerate}
