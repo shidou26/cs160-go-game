@@ -12,10 +12,10 @@ Repository: https://github.com/shidou26/cs160-go-game (branch `main`, 87 commits
 - **Number of commits:** 62
 - **Estimated contribution:** 55%
 - **Demo videos:**
-  - Video 3: Go rules (capture, suicide, ko): TODO: add link
-  - Video 4: Passing, end of game and scoring: TODO: add link
-  - Video 5: Undo, redo and reset: TODO: add link
-  - Video 7: Saving and loading: TODO: add link
+  - Video 3: Go rules (capture, suicide, ko): https://youtu.be/wUi7qONPO6c
+  - Video 4: Passing, end of game and scoring: https://youtu.be/0UdfgubRbWo
+  - Video 5: Undo, redo and reset: https://youtu.be/vfJntbDWDBk
+  - Video 7: Saving and loading: https://youtu.be/IanerJREbpo
 - **Work description:** Built most of the core game logic and connected it to the user interface: game rules and scoring (`rule.cpp`, `score.cpp`, `zobrist_hash.cpp`), board and game state management (`board.cpp`), the start menu, undo/redo, game-over phase, save/load with multiple slots, the CPU prototype and its move delay, music and sound effects, autosaved settings, the pass feature, per-player timers, and the playing-screen layout and fonts. Also set up the project and the Makefile for Windows, Linux and macOS, wrote the README, and wrote most of the report (requirements, design document, bug analysis, the C++ game development tutorial, and parts of the testing document).
 
 ### 26125002_DoanNhatAnh_MarioNathanPro_25
@@ -26,10 +26,10 @@ Repository: https://github.com/shidou26/cs160-go-game (branch `main`, 87 commits
 - **Number of commits:** 25
 - **Estimated contribution:** 45%
 - **Demo videos:**
-  - Video 1: Starting a game and navigating: TODO: add link
-  - Video 2: Basic play in two-player mode: TODO: add link
-  - Video 6: Playing against the AI (Easy, Medium, Hard): TODO: add link
-  - Video 8: Settings: TODO: add link
+  - Video 1: Starting a game and navigating: https://youtu.be/rN1XzPQBFEQ
+  - Video 2: Basic play in two-player mode: https://youtu.be/vF-NDrx3iuA
+  - Video 6: Playing against the AI (Easy, Medium, Hard): https://youtu.be/jzMK9ET58kw
+  - Video 8: Settings: https://youtu.be/S8yy04aG-No
 - **Work description:** Built most of the user interface and the computer opponent: the board UI, board resizing (9x9, 13x13, 19x19), game modes and difficulty levels, the CPU rework (Minimax with alpha-beta pruning), the game's visual redesign with theme, board and stone selection, button sizes and hover effects, the captured-stone notification, new music, and sound-effect selection. Also kept the AI usage declaration and the commit log, and wrote the testing document and code modification sections of the report.
 
 ## Full Commit Logs
